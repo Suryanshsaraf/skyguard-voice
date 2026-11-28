@@ -1,0 +1,96 @@
+{
+  "name": "Reading",
+  "type": "object",
+  "properties": {
+    "station_id": {
+      "type": "string"
+    },
+    "station_code": {
+      "type": "string"
+    },
+    "timestamp": {
+      "type": "string",
+      "description": "ISO timestamp of the observation"
+    },
+    "pressure": {
+      "type": "number",
+      "description": "Mean sea level pressure, hPa"
+    },
+    "temperature": {
+      "type": "number",
+      "description": "Dry bulb temperature, \u00b0C"
+    },
+    "humidity": {
+      "type": "number",
+      "description": "Relative humidity, %"
+    },
+    "rainfall_mm": {
+      "type": "number"
+    },
+    "anomaly_flag": {
+      "type": "boolean",
+      "default": false
+    },
+    "sensor_status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "suspect",
+        "quarantined"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "purple"
+      ],
+      "default": "ok"
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "simulated",
+        "live"
+      ],
+      "enumColors": [
+        "gray",
+        "green"
+      ],
+      "default": "simulated"
+    }
+  },
+  "required": [
+    "station_id",
+    "timestamp"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

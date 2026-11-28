@@ -1,0 +1,83 @@
+{
+  "name": "Transcript",
+  "type": "object",
+  "properties": {
+    "incident_id": {
+      "type": "string"
+    },
+    "call_id": {
+      "type": "string"
+    },
+    "station_id": {
+      "type": "string"
+    },
+    "station_code": {
+      "type": "string"
+    },
+    "text": {
+      "type": "string",
+      "description": "Transcribed caretaker reply"
+    },
+    "language": {
+      "type": "string"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "input_mode": {
+      "type": "string",
+      "enum": [
+        "voice",
+        "dtmf"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ]
+    },
+    "channel": {
+      "type": "string",
+      "default": "voice-sim"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

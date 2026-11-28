@@ -1,0 +1,114 @@
+{
+  "name": "Ticket",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string",
+      "description": "e.g. TKT-1082"
+    },
+    "station_id": {
+      "type": "string"
+    },
+    "station_code": {
+      "type": "string"
+    },
+    "station_name": {
+      "type": "string"
+    },
+    "incident_id": {
+      "type": "string"
+    },
+    "issue": {
+      "type": "string",
+      "enum": [
+        "rain_gauge",
+        "sensor",
+        "solar_panel",
+        "battery",
+        "telemetry",
+        "other"
+      ],
+      "enumColors": [
+        "blue",
+        "purple",
+        "yellow",
+        "red",
+        "gray",
+        "gray"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "enumColors": [
+        "blue",
+        "yellow",
+        "red"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "assigned",
+        "resolved"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "green"
+      ]
+    },
+    "assigned_to": {
+      "type": "string"
+    },
+    "resolution_notes": {
+      "type": "string"
+    },
+    "opened_at": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "reference",
+    "station_id"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

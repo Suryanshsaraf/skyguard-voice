@@ -1,0 +1,34 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "staff_role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "officer",
+        "technician",
+        "caretaker"
+      ],
+      "description": "Staff type used for screens only. Access rules keep using role.",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    },
+    "station_id": {
+      "type": "string",
+      "description": "Station a caretaker is assigned to",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,132 @@
+{
+  "name": "Incident",
+  "type": "object",
+  "properties": {
+    "reference": {
+      "type": "string",
+      "description": "Human reference, e.g. INC-2041"
+    },
+    "station_id": {
+      "type": "string"
+    },
+    "station_code": {
+      "type": "string"
+    },
+    "station_name": {
+      "type": "string"
+    },
+    "anomaly_id": {
+      "type": "string"
+    },
+    "detected_at": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "weather",
+        "fault",
+        "review"
+      ],
+      "enumColors": [
+        "red",
+        "purple",
+        "yellow"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "open",
+        "in_review",
+        "closed"
+      ],
+      "enumColors": [
+        "yellow",
+        "blue",
+        "gray"
+      ]
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "evidence_text": {
+      "type": "string",
+      "description": "Caretaker's spoken reply as transcribed"
+    },
+    "confidence": {
+      "type": "number"
+    },
+    "language": {
+      "type": "string"
+    },
+    "input_mode": {
+      "type": "string",
+      "enum": [
+        "voice",
+        "dtmf"
+      ],
+      "enumColors": [
+        "blue",
+        "gray"
+      ]
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "assigned_to": {
+      "type": "string"
+    },
+    "resolution_note": {
+      "type": "string"
+    },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "reference",
+    "station_id",
+    "category"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "user"
+          }
+        }
+      ]
+    },
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
