@@ -1,41 +1,52 @@
-const db = globalThis.__B44_DB__ || { auth:{ isAuthenticated: async()=>false, me: async()=>null }, entities:new Proxy({}, { get:()=>({ filter:async()=>[], get:async()=>null, create:async()=>({}), update:async()=>({}), delete:async()=>({}) }) }), integrations:{ Core:{ UploadFile:async()=>({ file_url:'' }) } } };
+# SkyGuard Voice
 
-# Base44 App — TanStack Start
+**SkyGuard Voice** is a voice-first weather anomaly triage platform for India's Automatic Weather Stations (AWS). It combines statistical anomaly detection with multilingual voice verification from local station caretakers to distinguish genuine extreme weather from faulty temperature, pressure, humidity, and rainfall sensors.
 
-A full-stack Base44 app: [TanStack Start](https://tanstack.com/start) (React 19, plain JavaScript) with file-based routes, server functions and server routes, server-rendered and hosted by db.
+> **Demo Notice:** Simulated station readings, anomalies, telephony (Web Speech synthesis/recognition with text fallback), and voice events in this prototype are demo data—not live IMD feeds.
 
-## What is in the starter
+## How It Works
 
-| Route | File |
-| --- | --- |
-| `/` | `src/routes/index.jsx` — a placeholder home page, replaced by the app's own |
+1. **Anomaly Detection:** Compares new hourly readings against a 24-hour baseline using configurable z-score thresholds (`≥ 2.5` flagged; severity: Low `< 3`, Medium `3–3.5`, High `≥ 3.5`) and cross-checks nearby stations within a configurable `600 km` radius, preventing duplicate alerts per station/parameter/timestamp.
+2. **Voice Verification:** Queues flagged stations (`Watch` status) and calls the station caretaker in their preferred language (**Hindi**, **Marathi**, **Tamil**, or **English**). Supports spoken numbers (`1`–`3`, `0`, `ek`/`do`), DTMF-style input, natural code-switched speech, and text fallback.
+3. **Human-in-the-Loop Triage:**
+   - **Weather evidence** → creates an **Incident** (`INC-2041+`) for District Officer review.
+   - **Possible equipment fault** → creates an **Incident** and linked **Maintenance Ticket** (`TKT-1082+`).
+   - **Uncertain / low-confidence / unanswered** → routes to human review or retries (max 2 attempts before escalating); never auto-dismisses anomalies, confirms cyclones, or triggers public warnings without human approval. Original sensor readings are always preserved.
 
-## Run locally
+## User Roles
+
+- **Network Admin:** Manages stations, caretaker contacts, languages, detection thresholds, and users.
+- **District Officer:** Reviews anomalies, transcripts, and nearby-station comparisons; reopens/reclassifies incidents.
+- **Field Technician:** Manages maintenance tickets, records repair notes, and closes resolved tasks.
+- **Caretaker:** Local resident/farmer/teacher providing ground-level observations via simple voice prompts.
+
+## Screens
+
+- **Overview:** Live counters for stations, anomalies, active incidents, and pending tickets.
+- **India Map:** Interactive coordinate plot of all eight demo stations with status-based colours.
+- **Station Details:** Sensor charts, anomaly markers, caretaker info, and event timeline.
+- **Voice Console:** Place simulated calls, replay prompts, inspect transcripts, confidence scores, and call logs.
+- **Incidents Board:** Filterable weather/fault/review queue with officer actions.
+- **Maintenance Queue:** Technician assignment, progress updates, and ticket closure.
+
+## Tech Stack & Data Model
+
+- **Frontend / Full-Stack:** [TanStack Start](https://tanstack.com/start) (React 19), Tailwind CSS, Radix UI, Base44 SDK
+- **Runtime:** Cloudflare Workers via `@cloudflare/vite-plugin`
+- **Entities (`base44/entities/`):** `Station`, `Reading`, `Anomaly`, `CallLog`, `Transcript`, `Incident`, `Ticket`, `User`
+
+## Local Setup
 
 ```bash
 npm ci
 base44 login   # one-time per machine
 base44 link    # one-time per clone
-base44 dev     # local backend + app together
+base44 dev     # run local backend + app
 ```
 
-## Build and publish
+## Build & Deploy
 
 ```bash
-npm run build         # -> dist/client (assets) + dist/server (the Worker)
-base44 deploy         # or publish from the Base44 builder
+npm run build  # -> dist/client + dist/server
+base44 deploy
 ```
-
-There is no `index.html`: the HTML document is rendered on the server from `src/routes/__root.jsx`. The build runs through the [Cloudflare Vite plugin](https://developers.cloudflare.com/workers/vite-plugin/), so dev and build both execute server code in `workerd`.
-
-## How the pieces fit
-
-- **Pages** are files in `src/routes/`. A route's `loader` runs on the server for a document request and in the browser for a client navigation; `Route.useLoaderData()` gives the component the resolved data.
-- **Server functions** (in `src/lib/server-fns.js`, created with the first one) are RPCs created with `createServerFn`. `src/start.js` runs every one of them through `authMiddleware`, which sends the visitor's token along, so `context.getBase44()` returns a client acting as that visitor and entity access rules apply. `context.getBase44().asServiceRole` bypasses them, so use it only after authenticating the caller (`.middleware([requireUser])`) and checking they may access the records involved: server functions and server routes are public endpoints anyone can call with any input. See **Server Security** in `AGENTS.md`. Call it only in handlers that need Base44: it reads the platform headers, and a handler that never calls it works without them.
-- **Secrets** are read in server code with `import { secrets } from "base44:runtime"` → `secrets.get("NAME")`, inside a handler. Never `process.env`.
-- **Server routes** (`src/routes/api/*.js`) are raw HTTP endpoints for URLs something other than the app's own code requests (webhooks, downloads, feeds); the app's pages call server functions. `src/start.js` runs every request through `base44RequestMiddleware`, so their `server.handlers` receive the same `context.getBase44()` (`({ request, params, context }) => …`).
-- **Server-only code** lives in `*.server.js` files (TanStack refuses to bundle them for the browser).
-- **Auth** is resolved client-side after hydration (`useAuth()`); the server is anonymous on a document request, so give per-user pages `ssr: false`.
-- **Sign-in and gated pages** are not wired in the starter: `src/components/auth/` holds the pages (login, register, password reset, MCP consent) and a login gate for `src/routes/_authed/`, to add when the app needs them. See **Adding Authentication** in `AGENTS.md`.
-- **AI**: TanStack AI is installed and runs on the Base44 AI gateway, with no API key and usage billed to the app's AI credits. `gatewayModel(context.getBase44())` in `src/lib/ai.server.js` builds the adapter; `AGENTS.md` has a streaming chat example (a server function plus `useChat`).
-- **Caching**: the platform caches only what a route opts into via `headers()` (`Cache-Control: public, s-maxage=…`). Everything else is served fresh.
