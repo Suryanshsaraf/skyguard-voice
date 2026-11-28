@@ -8,6 +8,16 @@ import { MfaFlow } from "@/components/auth/MfaFlow";
 import { MfaScreen } from "@/components/auth/MfaParts";
 import { loginWithMfa } from "@/lib/authMfa";
 import { safeReturnTo } from "@/lib/authReturnTo";
+import { setStoredDemoRole } from "@/lib/localClientDb";
+
+const isLocalDemo = !import.meta.env.VITE_BASE44_APP_BASE_URL;
+
+const DEMO_ROLES = [
+  { role: "admin", label: "Network Admin", email: "admin@skyguard.in" },
+  { role: "officer", label: "District Officer", email: "officer@skyguard.in" },
+  { role: "technician", label: "Field Technician", email: "tech@skyguard.in" },
+  { role: "caretaker", label: "Station Caretaker", email: "caretaker@skyguard.in" },
+];
 
 // The /login page. ?returnTo= (or the platform's ?from_url=) is where the visitor
 // goes after signing in — the login gate and the MCP consent page send people here with it.
@@ -19,10 +29,20 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const [mfaChallenge, setMfaChallenge] = useState(null);
 
+  function enterDemo(role) {
+    setStoredDemoRole(role);
+    window.location.href = returnTo;
+  }
+
   async function submit(e) {
     e.preventDefault();
     setError("");
     setBusy(true);
+    if (isLocalDemo) {
+      const matched = DEMO_ROLES.find((d) => d.email === email.trim().toLowerCase());
+      enterDemo(matched ? matched.role : "admin");
+      return;
+    }
     try {
       const result = await loginWithMfa(email, password);
       if (result.mfa_required) {
@@ -42,6 +62,25 @@ export function LoginPage() {
 
   return (
     <AuthLayout icon={LogIn} title="Welcome back" subtitle="Log in to your account">
+      {isLocalDemo && (
+        <div className="mb-5 rounded-lg border border-border bg-muted/40 p-3">
+          <p className="mb-2 text-xs font-medium text-muted-foreground">
+            Local Demo Mode (no Base44 account needed)
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            {DEMO_ROLES.map((item) => (
+              <button
+                key={item.role}
+                type="button"
+                onClick={() => enterDemo(item.role)}
+                className="rounded-md border border-border bg-background px-2.5 py-2 text-left text-xs font-medium text-foreground transition hover:border-primary/60 hover:bg-accent"
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <GoogleButton returnTo={returnTo} onError={setError} />
       <OrDivider />
       <AuthError>{error}</AuthError>
