@@ -1,8 +1,26 @@
+import { Volume2 } from "lucide-react";
+import { toast } from "sonner";
 import StatusPill from "@/components/StatusPill";
+import { Button } from "@/components/ui/button";
 import { LANGUAGES } from "@/lib/skyguard";
-import { clockOf } from "@/lib/format";
+import { clockOf, pct } from "@/lib/format";
 
 export default function CallLogList({ calls = [] }) {
+  const replay = (call) => {
+    const text = call.prompt_text || call.turns?.find((t) => t.includes("Prompt")) || "";
+    if (!text) return;
+    if (typeof window === "undefined" || !window.speechSynthesis) {
+      toast.info("Speech synthesis unavailable in this browser.");
+      return;
+    }
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = LANGUAGES[call.language]?.speech || "hi-IN";
+    utterance.rate = 0.95;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+    toast.success(`Replaying ${LANGUAGES[call.language]?.label || call.language} prompt`);
+  };
+
   return (
     <section className="panel overflow-hidden">
       <div className="flex items-center justify-between border-b border-border px-5 py-4">
@@ -29,9 +47,26 @@ export default function CallLogList({ calls = [] }) {
                 </p>
                 <p className="num text-[10px] text-muted-foreground">
                   {clockOf(call.started_at)} · {LANGUAGES[call.language]?.label || call.language} · attempt {call.attempts || 1}
+                  {call.duration_seconds ? ` · ${call.duration_seconds}s` : ""}
+                  {typeof call.confidence === "number" ? ` · ${pct(call.confidence)}` : ""}
                 </p>
               </div>
-              <StatusPill status={call.status} />
+              <div className="flex items-center gap-1.5">
+                {call.prompt_text && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="h-6 rounded-full px-2 text-[10px] text-muted-foreground"
+                    onClick={() => replay(call)}
+                    title="Replay spoken prompt"
+                  >
+                    <Volume2 className="mr-1 h-3 w-3" />
+                    Replay
+                  </Button>
+                )}
+                <StatusPill status={call.status} />
+              </div>
             </div>
             {call.transcript_text && (
               <p className="mt-1.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">“{call.transcript_text}”</p>

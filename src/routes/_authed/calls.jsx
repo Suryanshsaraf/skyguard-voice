@@ -7,7 +7,10 @@ import { fetchAnomalies, fetchCalls, fetchStations } from "@/lib/data";
 
 export const Route = createFileRoute("/_authed/calls")({
   component: CallsPage,
-  validateSearch: (search) => ({ station: typeof search.station === "string" ? search.station : undefined }),
+  validateSearch: (search) => ({
+    station: typeof search.station === "string" ? search.station : typeof search.stationId === "string" ? search.stationId : undefined,
+    incidentId: typeof search.incidentId === "string" ? search.incidentId : undefined,
+  }),
   head: () => ({ meta: [{ title: "Voice checks — SkyGuard Voice" }] }),
 });
 
@@ -19,7 +22,7 @@ const STEPS = [
 ];
 
 function CallsPage() {
-  const { station } = Route.useSearch();
+  const { station, incidentId } = Route.useSearch();
   const stationsQuery = useQuery({ queryKey: ["stations"], queryFn: fetchStations });
   const anomaliesQuery = useQuery({ queryKey: ["anomalies"], queryFn: fetchAnomalies });
   const callsQuery = useQuery({ queryKey: ["calls"], queryFn: fetchCalls });
@@ -49,6 +52,7 @@ function CallsPage() {
           stations={stations}
           anomalies={anomaliesQuery.data || []}
           initialStationId={station}
+          incidentId={incidentId}
         />
         <CallLogList calls={callsQuery.data || []} />
       </div>

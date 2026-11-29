@@ -12,7 +12,7 @@ import { LANGUAGES, PARAMS, SCENARIOS } from "@/lib/skyguard";
 
 const PARAM_OPTIONS = ["pressure", "temperature", "humidity"];
 
-export default function VoiceConsole({ stations = [], anomalies = [], initialStationId }) {
+export default function VoiceConsole({ stations = [], anomalies = [], initialStationId, incidentId }) {
   const queryClient = useQueryClient();
   const startCall = useServerFn(startVoiceCheck);
   const sendReply = useServerFn(submitVoiceReply);
@@ -24,6 +24,7 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
   const [call, setCall] = useState(null);
   const [reply, setReply] = useState("");
   const [result, setResult] = useState(null);
+  const [repeatNotice, setRepeatNotice] = useState("");
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState("");
   const [listening, setListening] = useState(false);
@@ -53,6 +54,7 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
     setListening(false);
     setCall(null);
     setResult(null);
+    setRepeatNotice("");
     setReply("");
     setError("");
   };
@@ -61,8 +63,11 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
     if (!stationId) return;
     setBusy("start");
     setError("");
+    setRepeatNotice("");
     try {
-      const response = await startCall({ data: { stationId, anomalyId: anomalyId || undefined, language } });
+      const response = await startCall({
+        data: { stationId, anomalyId: anomalyId || undefined, incidentId: incidentId || undefined, language },
+      });
       setCall(response);
       setResult(null);
     } catch (err) {
@@ -72,14 +77,31 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
     }
   };
 
+  const speakText = (text, speechLang) => {
+    if (typeof window === "undefined" || !window.speechSynthesis || !text) return;
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = speechLang || "hi-IN";
+    utterance.rate = 0.95;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  };
+
   const send = async (text, mode = "voice") => {
     if (!call || !String(text).trim()) return;
     setBusy("reply");
     setError("");
+    setRepeatNotice("");
     try {
       const response = await sendReply({
         data: { callId: call.callId, replyText: String(text).trim(), inputMode: mode },
       });
+      if (response.repeated) {
+        setRepeatNotice("Question repeated aloud. Waiting for caretaker response (1, 2, 3 or spoken observation).");
+        speakText(response.script?.text || call.script.text, call.script.speech);
+        setReply("");
+        queryClient.invalidateQueries();
+        return;
+      }
       setResult(response);
       setReply("");
       queryClient.invalidateQueries();
@@ -261,6 +283,11 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
             <p className="rounded-lg border border-border bg-card/60 p-3 text-[12px] leading-relaxed text-foreground">
               {call.script.text}
             </p>
+            {repeatNotice && (
+              <p className="rounded-lg border border-primary/30 bg-primary/10 px-3 py-1.5 text-[11px] text-primary">
+                {repeatNotice}
+              </p>
+            )}
 
             <div className="flex flex-wrap gap-1.5">
               {call.script.menu.map((option) => (
