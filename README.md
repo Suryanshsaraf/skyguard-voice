@@ -1,52 +1,40 @@
 # SkyGuard Voice
 
-**SkyGuard Voice** is a voice-first weather anomaly triage platform for India's Automatic Weather Stations (AWS). It combines statistical anomaly detection with multilingual voice verification from local station caretakers to distinguish genuine extreme weather from faulty temperature, pressure, humidity, and rainfall sensors.
+**SkyGuard Voice** is a voice-first weather anomaly triage platform for India's Automatic Weather Stations (AWS). It combines multi-method anomaly detection with multilingual voice verification from local caretakers and voice-driven ticket closure by field technicians to separate genuine extreme weather from faulty sensors.
 
-> **Demo Notice:** Simulated station readings, anomalies, telephony (Web Speech synthesis/recognition with text fallback), and voice events in this prototype are demo data—not live IMD feeds.
+> **Demo Notice:** Simulated station telemetry, voice telephony (Web Speech synthesis/recognition with text & DTMF fallback), and local demo data in this prototype are for demonstration—not live IMD feeds.
 
-## How It Works
+## Key Capabilities
 
-1. **Anomaly Detection:** Compares new hourly readings against a 24-hour baseline using configurable z-score thresholds (`≥ 2.5` flagged; severity: Low `< 3`, Medium `3–3.5`, High `≥ 3.5`) and cross-checks nearby stations within a configurable `600 km` radius, preventing duplicate alerts per station/parameter/timestamp.
-2. **Voice Verification:** Queues flagged stations (`Watch` status) and calls the station caretaker in their preferred language (**Hindi**, **Marathi**, **Tamil**, or **English**). Supports spoken numbers (`1`–`3`, `0`, `ek`/`do`), DTMF-style input, natural code-switched speech, and text fallback.
-3. **Human-in-the-Loop Triage:**
-   - **Weather evidence** → creates an **Incident** (`INC-2041+`) for District Officer review.
-   - **Possible equipment fault** → creates an **Incident** and linked **Maintenance Ticket** (`TKT-1082+`).
-   - **Uncertain / low-confidence / unanswered** → routes to human review or retries (max 2 attempts before escalating); never auto-dismisses anomalies, confirms cyclones, or triggers public warnings without human approval. Original sensor readings are always preserved.
+1. **Multi-Method Anomaly Detection:**
+   - 24-hour rolling z-score (`|z| ≥ 2.5`; Low `< 3`, Medium `3–3.5`, High `≥ 3.5`)
+   - **Flatline / stuck-sensor** detection and **calibration drift** detection
+   - **600 km** nearby-station spatial comparison & duplicate anomaly prevention
+   - Live **Inject & Detect** demo simulator (`Cyclone drop`, `Temp spike`, `Flatline sensor`, `Sensor drift`)
+2. **Voice-First Caretaker Verification:**
+   - Calls caretakers in **Hindi**, **Marathi**, **Tamil**, or **English** using station language defaults
+   - Supports DTMF keys (`1` Weather, `2` Fault, `3` Not sure, `0` Repeat), spoken digits (`ek`, `do`, `teen`, `zero`), and natural code-switched speech with negation safety (`"pressure sensor kharab hai, baarish nahi hui"` → fault)
+   - Live **Voice-to-Action Fact Extraction** (Observed Weather, Equipment Status, Power & Wiring), prompt replay, 2-attempt escalation, manual transcript correction, and multi-call side-by-side comparison
+3. **Human-in-the-Loop Triage & Voice Maintenance:**
+   - **Weather evidence** → creates Incident (`INC-2041+`) requiring District Officer approval before any public alert
+   - **Possible equipment fault** → quarantines suspect readings (raw data always preserved) and opens Ticket (`TKT-1082+`)
+   - **Voice Ticket Closure** → Field Technicians can dictate repair notes directly on maintenance tickets
+4. **Admin & Quality Control (`/admin`):**
+   - Configure detection thresholds, 600 km radius, QC quarantine policy, station/caretaker registry, and inspect the immutable `AuditLog`.
 
-## User Roles
-
-- **Network Admin:** Manages stations, caretaker contacts, languages, detection thresholds, and users.
-- **District Officer:** Reviews anomalies, transcripts, and nearby-station comparisons; reopens/reclassifies incidents.
-- **Field Technician:** Manages maintenance tickets, records repair notes, and closes resolved tasks.
-- **Caretaker:** Local resident/farmer/teacher providing ground-level observations via simple voice prompts.
-
-## Screens
-
-- **Overview:** Live counters for stations, anomalies, active incidents, and pending tickets.
-- **India Map:** Interactive coordinate plot of all eight demo stations with status-based colours.
-- **Station Details:** Sensor charts, anomaly markers, caretaker info, and event timeline.
-- **Voice Console:** Place simulated calls, replay prompts, inspect transcripts, confidence scores, and call logs.
-- **Incidents Board:** Filterable weather/fault/review queue with officer actions.
-- **Maintenance Queue:** Technician assignment, progress updates, and ticket closure.
-
-## Tech Stack & Data Model
-
-- **Frontend / Full-Stack:** [TanStack Start](https://tanstack.com/start) (React 19), Tailwind CSS, Radix UI, Base44 SDK
-- **Runtime:** Cloudflare Workers via `@cloudflare/vite-plugin`
-- **Entities (`base44/entities/`):** `Station`, `Reading`, `Anomaly`, `CallLog`, `Transcript`, `Incident`, `Ticket`, `User`
-
-## Local Setup
+## Local Quickstart (No Paid APIs Required)
 
 ```bash
-npm ci
-base44 login   # one-time per machine
-base44 link    # one-time per clone
-base44 dev     # run local backend + app
+npm install --legacy-peer-deps
+npm run dev      # starts local app + built-in in-memory demo DB at http://localhost:5173
 ```
 
-## Build & Deploy
+Open **http://localhost:5173/login** and pick any role under **Local Demo Mode** (*Network Admin*, *District Officer*, *Field Technician*, or *Station Caretaker*).
+
+## Tests, Lint & Build
 
 ```bash
-npm run build  # -> dist/client + dist/server
-base44 deploy
+npm test         # Vitest suite (detector, NLU, negation, digits, local DB)
+npm run lint     # ESLint check
+npm run build    # Production build -> dist/client + dist/server
 ```
