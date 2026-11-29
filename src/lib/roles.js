@@ -1,4 +1,4 @@
-import { LayoutDashboard, PhoneCall, Radio, TriangleAlert, Wrench } from "lucide-react";
+import { LayoutDashboard, PhoneCall, Radio, ShieldCheck, TriangleAlert, Wrench } from "lucide-react";
 
 export const ROLES = ["admin", "officer", "technician", "caretaker"];
 
@@ -27,6 +27,7 @@ export const NAV = [
   { to: "/incidents", label: "Incidents", icon: TriangleAlert, roles: ROLES },
   { to: "/tickets", label: "Maintenance", icon: Wrench, roles: ["admin", "officer", "technician"] },
   { to: "/calls", label: "Voice checks", icon: PhoneCall, roles: ["admin", "officer"] },
+  { to: "/admin", label: "Admin & QC", icon: ShieldCheck, roles: ["admin", "officer"] },
 ];
 
 export function navFor(role) {
