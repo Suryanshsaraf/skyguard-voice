@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2 } from "lucide-react";
+import { Loader2, Mic } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import StatusPill from "@/components/StatusPill";
 import { updateTicket } from "@/lib/server-fns";
-import { ISSUE_LABELS } from "@/lib/skyguard";
+import { ISSUE_LABELS, TECHNICIAN_VOICE_PRESETS } from "@/lib/skyguard";
 import { clockOf, dayOf } from "@/lib/format";
 
 export default function TicketCard({ ticket, assignee }) {
@@ -16,6 +16,8 @@ export default function TicketCard({ ticket, assignee }) {
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState(ticket.resolution_notes || "");
   const [busy, setBusy] = useState(null);
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
 
   const apply = async (status, assignedTo) => {
     setBusy(status);
@@ -29,6 +31,31 @@ export default function TicketCard({ ticket, assignee }) {
     } finally {
       setBusy(null);
     }
+  };
+
+  const speakNote = () => {
+    const Recognition = typeof window !== "undefined" && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!Recognition) {
+      toast.info("Microphone speech API unavailable in this browser — pick a voice preset or type below.");
+      return;
+    }
+    const recognition = new Recognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.onresult = (event) => {
+      const spoken = event.results?.[0]?.[0]?.transcript || "";
+      if (spoken.trim()) {
+        setNotes((prev) => (prev ? `${prev} ${spoken.trim()}` : spoken.trim()));
+      }
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      toast.info("Could not access microphone — use a quick voice preset or type your repair note.");
+    };
+    recognition.onend = () => setListening(false);
+    recognitionRef.current = recognition;
+    recognition.start();
+    setListening(true);
   };
 
   return (
@@ -59,11 +86,37 @@ export default function TicketCard({ ticket, assignee }) {
       )}
 
       {open ? (
-        <div className="mt-3 space-y-2">
+        <div className="mt-3 space-y-2.5 rounded-xl border border-border bg-background/40 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="eyebrow">Voice or typed repair note</p>
+            <Button
+              size="sm"
+              type="button"
+              variant="outline"
+              className="h-7 rounded-full border-border px-2.5 text-[11px]"
+              onClick={speakNote}
+              disabled={listening}
+            >
+              {listening ? <Loader2 className="mr-1.5 h-3 w-3 animate-spin" /> : <Mic className="mr-1.5 h-3 w-3" />}
+              {listening ? "Listening…" : "Speak repair note"}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {TECHNICIAN_VOICE_PRESETS.slice(0, 2).map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => setNotes(preset)}
+                className="rounded-full border border-border bg-card/60 px-2 py-0.5 text-left text-[10px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+              >
+                {preset.slice(0, 44)}…
+              </button>
+            ))}
+          </div>
           <Textarea
             value={notes}
             onChange={(event) => setNotes(event.target.value)}
-            placeholder="What did the technician find? e.g. Rain gauge cleared, tipping bucket moving freely."
+            placeholder="Speak or type repair note, e.g. Humidity sensor replaced, station working."
             className="min-h-[64px] border-border bg-background/60 text-xs"
           />
           <div className="flex flex-wrap gap-2">
@@ -71,7 +124,16 @@ export default function TicketCard({ ticket, assignee }) {
               {busy === "resolved" && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
               Confirm resolved
             </Button>
-            <Button size="sm" variant="ghost" className="rounded-full text-muted-foreground" onClick={() => setOpen(false)}>
+            <Button
+              size="sm"
+              variant="ghost"
+              className="rounded-full text-muted-foreground"
+              onClick={() => {
+                recognitionRef.current?.stop?.();
+                setListening(false);
+                setOpen(false);
+              }}
+            >
               Cancel
             </Button>
           </div>
@@ -92,7 +154,7 @@ export default function TicketCard({ ticket, assignee }) {
           )}
           {ticket.status !== "resolved" && (
             <Button size="sm" className="rounded-full" onClick={() => setOpen(true)}>
-              Mark resolved
+              Resolve by voice / note
             </Button>
           )}
           {ticket.status === "resolved" && (
