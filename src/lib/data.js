@@ -41,8 +41,31 @@ export const fetchTranscriptFor = async (incidentId) => {
   return (page.items || [])[0] || null;
 };
 
+export const fetchTranscriptsFor = async (incidentId) => {
+  if (!incidentId) return [];
+  const page = await db.entities.Transcript.filter({ incident_id: incidentId }, { sort: "-created_date", limit: 20 });
+  return page.items || [];
+};
+
+export const fetchCallsForIncident = async (incidentId) => {
+  if (!incidentId) return [];
+  const page = await db.entities.CallLog.filter({ incident_id: incidentId }, { sort: "-started_at", limit: 20 });
+  return page.items || [];
+};
+
 export const fetchTicketFor = async (incidentId) => {
   if (!incidentId) return null;
   const page = await db.entities.Ticket.filter({ incident_id: incidentId }, { limit: 1 });
   return (page.items || [])[0] || null;
 };
+
+export const fetchSettings = async () => {
+  const page = await db.entities.Settings.list({ limit: 1 });
+  return (page.items || [])[0] || null;
+};
+
+export const fetchAuditLogs = async () =>
+  (await db.entities.AuditLog.list({ sort: "-timestamp", limit: 100 })).items || [];
+
+export const fetchUsers = async () =>
+  (await db.entities.User.list({ limit: 50 })).items || [];

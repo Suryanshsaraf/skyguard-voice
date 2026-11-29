@@ -203,9 +203,11 @@ function createSeedState() {
       value: 998.4,
       baseline: 1006.2,
       z_score: -4.1,
+      anomaly_type: "spike_drop",
+      ml_score: 0.89,
       severity: "high",
       status: "open",
-      neighbor_note: "1 nearby station averaged 1009.4 hPa (-11.0 against this site).",
+      neighbor_note: "1 nearby station within 600 km averaged 1009.4 hPa (-11.0 against this site).",
       note: "Awaiting caretaker voice verification.",
     },
     {
@@ -219,9 +221,11 @@ function createSeedState() {
       value: 995.8,
       baseline: 1004.8,
       z_score: -4.6,
+      anomaly_type: "spike_drop",
+      ml_score: 0.93,
       severity: "high",
       status: "confirmed_weather",
-      neighbor_note: "1 nearby station averaged 1005.9 hPa (-10.1 against this site).",
+      neighbor_note: "1 nearby station within 600 km averaged 1005.9 hPa (-10.1 against this site).",
       note: "Caretaker confirmed heavy rain and gusty wind.",
     },
     {
@@ -235,6 +239,8 @@ function createSeedState() {
       value: 54.8,
       baseline: 32.1,
       z_score: 6.2,
+      anomaly_type: "spike_drop",
+      ml_score: 0.96,
       severity: "high",
       status: "confirmed_fault",
       neighbor_note: "No neighbouring station within 600 km to compare against.",
@@ -325,9 +331,12 @@ function createSeedState() {
       outcome: "weather",
       confidence: 0.91,
       duration_seconds: 28,
+      prompt_text:
+        "வணக்கம் Karthik அவர்களே, Chennai Coastal நிலையத்திலிருந்து பேசுகிறோம். இன்று காற்றழுத்தம் 995.8 millibar பதிவாகியுள்ளது, வழக்கமான சராசரி 1005 ஆகும். உங்கள் பகுதியில் மழை அல்லது பலத்த காற்று உள்ளதா?",
+      transcript_text: "மழை மற்றும் பலத்த காற்று உள்ளது (Heavy rain and strong wind observed)",
       turns: [
         "20:08 · Dialling Karthik Subramanian at +91 98401 77812",
-        "20:08 · Prompt (Tamil): வணக்கம், இது SkyGuard...",
+        "20:08 · Prompt (Tamil): வணக்கம் Karthik அவர்களே, Chennai Coastal நிலையத்திலிருந்து...",
         "20:09 · Caretaker: மழை மற்றும் பலத்த காற்று உள்ளது",
       ],
       started_at: new Date(now - 2 * hourMs).toISOString(),
@@ -345,9 +354,12 @@ function createSeedState() {
       outcome: "fault",
       confidence: 0.87,
       duration_seconds: 24,
+      prompt_text:
+        "Namaskar Rajesh ji, Varanasi Plains station se bol rahe hain. Aaj subah temperature 54.8 degree Celsius record hua, jabki usual average 32 hai. Kya aap bata sakte hain, aapke yahan baarish ya tez hawa hui hai?",
+      transcript_text: "temperature sensor kharab hai, baarish nahi hui",
       turns: [
         "18:14 · Dialling Rajesh Tiwari at +91 94152 66104",
-        "18:14 · Prompt (Hindi): नमस्ते, यह SkyGuard है...",
+        "18:14 · Prompt (Hindi): Namaskar Rajesh ji, Varanasi Plains station se bol rahe hain...",
         "18:15 · Caretaker: temperature sensor kharab hai, baarish nahi hui",
       ],
       started_at: new Date(now - 4 * hourMs).toISOString(),
@@ -364,6 +376,12 @@ function createSeedState() {
       text: "மழை மற்றும் பலத்த காற்று உள்ளது",
       confidence: 0.91,
       keywords: ["மழை", "காற்று"],
+      extracted_facts: {
+        observedWeather: "Rain & strong winds reported",
+        equipmentStatus: "Nominal / not reported",
+        powerStatus: "Nominal",
+        negationsDetected: [],
+      },
       created_date: new Date(now - 2 * hourMs).toISOString(),
     },
     {
@@ -374,8 +392,55 @@ function createSeedState() {
       language: "hindi",
       text: "temperature sensor kharab hai, baarish nahi hui",
       confidence: 0.87,
-      keywords: ["sensor", "kharab"],
+      keywords: ["sensor", "kharab", "baarish nahi hui"],
+      extracted_facts: {
+        observedWeather: "No rain or storm (negated)",
+        equipmentStatus: "Sensor or housing malfunction",
+        powerStatus: "Nominal",
+        negationsDetected: ["baarish nahi hui"],
+      },
       created_date: new Date(now - 4 * hourMs).toISOString(),
+    },
+  ];
+
+  const settings = [
+    {
+      id: "cfg-default",
+      zThreshold: 2.5,
+      mediumThreshold: 3.0,
+      highThreshold: 3.5,
+      neighborRadiusKm: 600,
+      confidenceReviewCutoff: 0.65,
+      maxCallAttempts: 2,
+      autoQuarantineOnFault: true,
+      updated_at: new Date(now - 5 * hourMs).toISOString(),
+    },
+  ];
+
+  const auditLogs = [
+    {
+      id: "aud-1",
+      timestamp: new Date(now - 4 * hourMs).toISOString(),
+      actor: "System Detector",
+      action: "ANOMALY_FLAGGED",
+      target: "VAR-05 · rd-stn-var-36",
+      detail: "Temperature 54.8°C flagged (z=6.2, ML=0.96). Station marked Watch.",
+    },
+    {
+      id: "aud-2",
+      timestamp: new Date(now - 3.9 * hourMs).toISOString(),
+      actor: "Voice Pipeline",
+      action: "READING_QUARANTINED",
+      target: "VAR-05 · INC-2042",
+      detail: "Caretaker reported sensor fault (87% confidence). Raw reading preserved and marked quarantined; TKT-1082 created.",
+    },
+    {
+      id: "aud-3",
+      timestamp: new Date(now - 2 * hourMs).toISOString(),
+      actor: "Voice Pipeline",
+      action: "WEATHER_EVIDENCE_LOGGED",
+      target: "CHE-03 · INC-2041",
+      detail: "Caretaker confirmed heavy rain & strong wind in Tamil (91% confidence). Awaiting officer confirmation.",
     },
   ];
 
@@ -387,6 +452,8 @@ function createSeedState() {
     Ticket: tickets,
     CallLog: calls,
     Transcript: transcripts,
+    Settings: settings,
+    AuditLog: auditLogs,
     User: Object.values(DEMO_USERS),
   };
 }
