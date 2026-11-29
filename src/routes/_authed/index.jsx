@@ -2,9 +2,10 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, PhoneCall, ScanSearch } from "lucide-react";
+import { Loader2, PhoneCall, ScanSearch, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PageHeader from "@/components/PageHeader";
 import KpiRow from "@/components/KpiRow";
 import StationGridMap from "@/components/StationGridMap";
@@ -12,7 +13,7 @@ import VoiceQueue from "@/components/VoiceQueue";
 import AnomalyFeed from "@/components/AnomalyFeed";
 import IncidentTable from "@/components/IncidentTable";
 import { fetchAnomalies, fetchIncidents, fetchStations, fetchTickets } from "@/lib/data";
-import { detectAnomalies } from "@/lib/server-fns";
+import { detectAnomalies, injectDemoReading } from "@/lib/server-fns";
 import { clockOf } from "@/lib/format";
 import { useView } from "@/lib/view";
 
@@ -25,8 +26,10 @@ function OverviewPage() {
   const { role, user } = useView();
   const queryClient = useQueryClient();
   const detect = useServerFn(detectAnomalies);
+  const injectDemo = useServerFn(injectDemoReading);
   const [picked, setPicked] = useState(null);
   const [running, setRunning] = useState(false);
+  const [simScenario, setSimScenario] = useState("cyclone_drop");
 
   const stationsQuery = useQuery({ queryKey: ["stations"], queryFn: fetchStations });
   const anomaliesQuery = useQuery({ queryKey: ["anomalies"], queryFn: fetchAnomalies });
@@ -60,23 +63,60 @@ function OverviewPage() {
     }
   };
 
+  const simulateAnomaly = async () => {
+    const targetStation = stations.find((s) => s.status === "normal") || stations[0];
+    if (!targetStation) return;
+    setRunning(true);
+    try {
+      await injectDemo({ data: { stationId: targetStation.id, scenario: simScenario } });
+      const result = await detect({ data: { stationId: targetStation.id } });
+      toast.success(
+        result.created
+          ? `Injected ${simScenario.replace(/_/g, " ")} at ${targetStation.code} → ${result.created} anomaly queued`
+          : `Simulated reading logged at ${targetStation.code}`,
+      );
+      queryClient.invalidateQueries();
+    } catch (error) {
+      toast.error(error?.message || "Could not simulate reading");
+    } finally {
+      setRunning(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
-        eyebrow="Operations · hackathon prototype"
+        eyebrow="Operations · hackathon prototype (demo telemetry)"
         title="Weather network overview"
         description="Every flagged reading becomes a phone call. Caretakers confirm what is actually happening on the ground, so a real storm is never dismissed as a broken sensor — and a dusty panel never triggers a district alert."
       >
-        <Button size="sm" variant="outline" className="rounded-full border-border" onClick={runDetector} disabled={running}>
-          {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <ScanSearch className="mr-1.5 h-3.5 w-3.5" />}
-          Run detector
-        </Button>
-        <Button asChild size="sm" className="rounded-full">
-          <Link to="/calls">
-            <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
-            Trigger voice check
-          </Link>
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Select value={simScenario} onValueChange={setSimScenario}>
+            <SelectTrigger className="h-8 w-[154px] rounded-full border-border bg-card/60 text-[11px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="cyclone_drop" className="text-xs">Sim: Cyclone drop</SelectItem>
+              <SelectItem value="temp_spike" className="text-xs">Sim: Temp spike</SelectItem>
+              <SelectItem value="flatline" className="text-xs">Sim: Flatline sensor</SelectItem>
+              <SelectItem value="drift" className="text-xs">Sim: Sensor drift</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" className="rounded-full border-border" onClick={simulateAnomaly} disabled={running || stations.length === 0}>
+            <Zap className="mr-1.5 h-3.5 w-3.5 text-amber-400" />
+            Inject &amp; detect
+          </Button>
+          <Button size="sm" variant="outline" className="rounded-full border-border" onClick={runDetector} disabled={running}>
+            {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <ScanSearch className="mr-1.5 h-3.5 w-3.5" />}
+            Run detector
+          </Button>
+          <Button asChild size="sm" className="rounded-full">
+            <Link to="/calls">
+              <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
+              Trigger voice check
+            </Link>
+          </Button>
+        </div>
       </PageHeader>
 
       <KpiRow
