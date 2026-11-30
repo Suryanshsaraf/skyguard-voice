@@ -37,7 +37,8 @@ function RootComponent() {
   return (
     <>
       <Outlet />
-      <Toaster />
+      {/* Raised above the console's floating nav dock. */}
+      <Toaster offset={{ bottom: 88, right: 16 }} mobileOffset={{ bottom: 84 }} />
     </>
   );
 }

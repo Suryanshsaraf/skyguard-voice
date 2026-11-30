@@ -22,7 +22,7 @@ const project = (lat, lng) => ({
 
 function Radar({ stations }) {
   return (
-    <div className="relative aspect-square w-full max-w-[300px]">
+    <div className="relative aspect-square w-full max-w-[240px]">
       <div className="absolute inset-0 rounded-full border border-primary/25 bg-[radial-gradient(circle,hsl(var(--primary)/0.10),transparent_70%)]" />
       {[0.25, 0.5, 0.75].map((inset) => (
         <div
@@ -62,8 +62,8 @@ export default function NetworkHero({ stations = [], openAnomalies = 0, children
       <Rain count={26} />
       <div className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full bg-primary/20 blur-3xl" />
 
-      <div className="relative grid items-center gap-8 p-6 sm:p-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="space-y-5">
+      <div className="relative grid items-center gap-6 p-5 sm:px-7 sm:py-6 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div className="space-y-3.5">
           <motion.p
             initial={{ opacity: 0, y: -6 }}
             animate={{ opacity: 1, y: 0 }}
@@ -78,7 +78,7 @@ export default function NetworkHero({ stations = [], openAnomalies = 0, children
 
           <TextEffect
             as="h1"
-            className="font-heading text-[32px] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-[48px]"
+            className="font-heading text-[30px] font-semibold leading-[1.04] tracking-[-0.035em] sm:text-[40px] xl:text-[44px]"
             segmentClassName="ink-gradient pb-1"
           >
             Weather network overview
@@ -149,7 +149,7 @@ export default function NetworkHero({ stations = [], openAnomalies = 0, children
       </div>
 
       {children && (
-        <div className="relative flex flex-wrap items-center gap-2 border-t border-border/70 bg-background/30 px-6 py-3 backdrop-blur-xl sm:px-8">
+        <div className="relative flex flex-wrap items-center gap-2 border-t border-border/70 bg-background/30 px-5 py-2.5 backdrop-blur-xl sm:px-7">
           <p className="mr-auto text-[11px] font-medium text-muted-foreground">Simulator & detector</p>
           {children}
         </div>

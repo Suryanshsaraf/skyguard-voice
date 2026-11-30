@@ -98,7 +98,7 @@ ReactBits, but are written in-house so there are no new packages.
 | Voice waveform | `fx/Waveform.jsx` | live call, dictated repair notes, sidebar voice link |
 | Animated weather illustration | `fx/EmptyState.jsx` | loading and empty states (instead of Lottie files) |
 | Page transition | `AppShell` | every route change (blur + rise) |
-| Shared-layout nav highlight | `AppShell` (`layoutId`) | sidebar and mobile nav |
+| Floating nav dock with gliding active pill | `AppShell` › `NavDock` (`layoutId`) | primary navigation on every console page |
 
 Rules:
 - **Effects carry meaning.** Beams mark what needs attention (alert, open weather, high priority, live
@@ -143,7 +143,10 @@ and call status/outcome all resolve through this one map, so a status looks the 
 - Status never by colour alone (shape + text on every pill; bars on severity; ticks on confidence).
 - Dark default, light tuned for daylight field use; theme stored in `localStorage`
   (`skyguard_theme`) and applied via `data-theme` on `<html>` in an effect (SSR-safe).
-- Responsive from desktop to phone; the sidebar collapses to a scrolling nav rail on mobile.
+- Responsive from desktop to phone. There is no sidebar: navigation is a floating frosted-glass dock
+  (`fixed bottom-4`, pinned to dark tokens with `data-theme="dark"`) that shows icon + label from `md` up and
+  icons with tooltips below, so it never wraps. `main` carries `pb-28` so content clears it. Brand, telemetry,
+  clock, voice-link popover, product tour, theme and the combined operator/"View as" control live in the top bar.
 
 ## 9. Guardrails
 
