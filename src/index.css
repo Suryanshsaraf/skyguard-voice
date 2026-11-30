@@ -2,45 +2,188 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  SkyGuard Voice — "Synoptic instrument" design system.
+  One cool brand colour (instrument cyan) for interaction; warm/alarm colours
+  (amber, red, violet) reserved strictly for status. Dark is the default
+  (the 2 a.m. command room); light is tuned for field use on a phone in daylight.
+  Status colours live as tokens so they flip correctly between themes.
+*/
+
 @layer base {
-  :root {
-    --background: 222 30% 5%;
-    --foreground: 210 22% 93%;
-    --card: 220 26% 8%;
-    --card-foreground: 210 22% 93%;
-    --popover: 220 26% 9%;
-    --popover-foreground: 210 22% 93%;
-    --primary: 38 94% 56%;
-    --primary-foreground: 222 40% 6%;
-    --secondary: 217 20% 14%;
-    --secondary-foreground: 210 22% 93%;
-    --muted: 217 18% 13%;
-    --muted-foreground: 214 14% 62%;
-    --accent: 172 66% 45%;
-    --accent-foreground: 222 40% 6%;
-    --destructive: 356 78% 58%;
+  /* Dark tokens also apply to any subtree marked data-theme="dark" (the landing page). */
+  :root,
+  [data-theme="dark"] {
+    /* Surfaces & ink — deep desaturated slate, not tinted black */
+    --background: 210 32% 7%;
+    --foreground: 205 30% 92%;
+    --card: 210 30% 10%;
+    --card-foreground: 205 30% 92%;
+    --popover: 209 30% 14%;
+    --popover-foreground: 205 30% 92%;
+    --muted: 210 24% 14%;
+    --muted-foreground: 207 18% 64%;
+    --secondary: 210 26% 15%;
+    --secondary-foreground: 205 30% 92%;
+    --border: 208 26% 20%;
+    --border-strong: 206 26% 30%;
+    --input: 208 26% 24%;
+
+    /* Brand / interactive — instrument cyan (never a status) */
+    --primary: 192 58% 50%;
+    --primary-foreground: 205 45% 8%;
+    --accent: 209 28% 18%;
+    --accent-foreground: 205 30% 92%;
+    --ring: 192 62% 54%;
+    --radius: 0.75rem;
+
+    /* Status — the only warm colours; each also carries a glyph + text in UI */
+    --normal: 158 60% 50%;
+    --normal-foreground: 160 50% 12%;
+    --watch: 38 88% 58%;
+    --watch-foreground: 36 60% 10%;
+    --alert: 356 80% 62%;
+    --alert-foreground: 0 0% 100%;
+    --maintenance: 256 78% 74%;
+    --maintenance-foreground: 258 40% 12%;
+    --info: 222 74% 67%;
+    --info-foreground: 222 45% 12%;
+    --destructive: 356 80% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 18% 17%;
-    --input: 217 18% 20%;
-    --ring: 38 94% 56%;
-    --radius: 0.85rem;
-    --chart-1: 172 66% 50%;
-    --chart-2: 38 94% 60%;
-    --chart-3: 356 78% 62%;
-    --chart-4: 258 72% 70%;
-    --chart-5: 199 84% 62%;
-    --font-heading: "Sora", ui-sans-serif, system-ui, sans-serif;
-    --font-body: "Inter", ui-sans-serif, system-ui, sans-serif;
-    --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
-    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    --sidebar-background: 222 28% 6%;
-    --sidebar-foreground: 210 22% 93%;
-    --sidebar-primary: 38 94% 56%;
-    --sidebar-primary-foreground: 222 40% 6%;
-    --sidebar-accent: 217 20% 13%;
-    --sidebar-accent-foreground: 210 22% 93%;
-    --sidebar-border: 217 18% 16%;
-    --sidebar-ring: 38 94% 56%;
+
+    /* Data-visualisation — one accent per chart, mid-tones that read on both themes */
+    --chart-pressure: 192 60% 56%;
+    --chart-temperature: 38 88% 60%;
+    --chart-humidity: 256 76% 74%;
+    --chart-flag: 356 82% 66%;
+    --chart-info: 222 74% 67%;
+    --chart-1: 192 60% 56%;
+    --chart-2: 38 88% 60%;
+    --chart-3: 356 82% 66%;
+    --chart-4: 256 76% 74%;
+    --chart-5: 222 74% 67%;
+
+    /* Type — one engineered family + native Indian scripts in the fallback stack */
+    --font-heading: "IBM Plex Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+    --font-body: "IBM Plex Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+    --font-display: "IBM Plex Sans", "Noto Sans Devanagari", "Noto Sans Tamil", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --sidebar-background: 210 32% 8%;
+    --sidebar-foreground: 205 30% 92%;
+    --sidebar-primary: 192 58% 50%;
+    --sidebar-primary-foreground: 205 45% 8%;
+    --sidebar-accent: 210 26% 14%;
+    --sidebar-accent-foreground: 205 30% 92%;
+    --sidebar-border: 208 26% 18%;
+    --sidebar-ring: 192 62% 54%;
+
+    --panel-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.05), 0 1px 2px 0 hsl(215 50% 2% / 0.4), 0 12px 32px -16px hsl(215 60% 2% / 0.6);
+    --aurora-opacity: 0.32;
+    --aurora-blend: screen;
+  }
+
+  :root[data-theme="light"] {
+    --background: 205 36% 95%;
+    --foreground: 208 34% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 208 34% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 208 34% 14%;
+    --muted: 206 30% 91%;
+    --muted-foreground: 207 14% 38%;
+    --secondary: 206 30% 92%;
+    --secondary-foreground: 208 34% 14%;
+    --border: 208 26% 86%;
+    --border-strong: 208 22% 72%;
+    --input: 208 26% 80%;
+
+    --primary: 193 66% 37%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 206 32% 90%;
+    --accent-foreground: 208 34% 14%;
+    --ring: 193 66% 40%;
+
+    --normal: 158 68% 30%;
+    --normal-foreground: 0 0% 100%;
+    --watch: 32 84% 36%;
+    --watch-foreground: 0 0% 100%;
+    --alert: 356 68% 48%;
+    --alert-foreground: 0 0% 100%;
+    --maintenance: 260 54% 50%;
+    --maintenance-foreground: 0 0% 100%;
+    --info: 222 64% 48%;
+    --info-foreground: 0 0% 100%;
+    --destructive: 356 66% 48%;
+    --destructive-foreground: 0 0% 100%;
+
+    --chart-pressure: 193 64% 40%;
+    --chart-temperature: 34 82% 44%;
+    --chart-humidity: 260 52% 52%;
+    --chart-flag: 356 66% 52%;
+    --chart-info: 222 62% 50%;
+    --chart-1: 193 64% 40%;
+    --chart-2: 34 82% 44%;
+    --chart-3: 356 66% 52%;
+    --chart-4: 260 52% 52%;
+    --chart-5: 222 62% 50%;
+
+    --sidebar-background: 206 34% 93%;
+    --sidebar-foreground: 208 34% 14%;
+    --sidebar-primary: 193 66% 37%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 206 30% 88%;
+    --sidebar-accent-foreground: 208 34% 14%;
+    --sidebar-border: 208 26% 84%;
+    --sidebar-ring: 193 66% 40%;
+
+    --panel-shadow: inset 0 1px 0 0 hsl(0 0% 100% / 0.8), 0 1px 2px 0 hsl(210 30% 40% / 0.08), 0 12px 32px -18px hsl(210 40% 30% / 0.25);
+    --aurora-opacity: 0.22;
+    --aurora-blend: multiply;
+  }
+
+  /* Honour the OS preference on first load unless a choice is stored (set via data-theme). */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]):not([data-theme="light"]) {
+      --background: 205 36% 95%;
+      --foreground: 208 34% 14%;
+      --card: 0 0% 100%;
+      --card-foreground: 208 34% 14%;
+      --popover: 0 0% 100%;
+      --popover-foreground: 208 34% 14%;
+      --muted: 206 30% 91%;
+      --muted-foreground: 207 14% 38%;
+      --secondary: 206 30% 92%;
+      --secondary-foreground: 208 34% 14%;
+      --border: 208 26% 86%;
+      --border-strong: 208 22% 72%;
+      --input: 208 26% 80%;
+      --primary: 193 66% 37%;
+      --primary-foreground: 0 0% 100%;
+      --accent: 206 32% 90%;
+      --accent-foreground: 208 34% 14%;
+      --ring: 193 66% 40%;
+      --normal: 158 68% 30%;
+      --normal-foreground: 0 0% 100%;
+      --watch: 32 84% 36%;
+      --watch-foreground: 0 0% 100%;
+      --alert: 356 68% 48%;
+      --alert-foreground: 0 0% 100%;
+      --maintenance: 260 54% 50%;
+      --maintenance-foreground: 0 0% 100%;
+      --info: 222 64% 48%;
+      --info-foreground: 0 0% 100%;
+      --destructive: 356 66% 48%;
+      --destructive-foreground: 0 0% 100%;
+      --chart-pressure: 193 64% 40%;
+      --chart-temperature: 34 82% 44%;
+      --chart-humidity: 260 52% 52%;
+      --chart-flag: 356 66% 52%;
+      --chart-info: 222 62% 50%;
+      --sidebar-background: 206 34% 93%;
+      --sidebar-foreground: 208 34% 14%;
+      --sidebar-border: 208 26% 84%;
+    }
   }
 
   * {
@@ -49,18 +192,16 @@
 
   html {
     -webkit-text-size-adjust: 100%;
+    scroll-behavior: smooth;
   }
 
   body {
     @apply bg-background text-foreground font-body antialiased;
-    background-image:
-      radial-gradient(60rem 40rem at 15% -10%, hsl(172 66% 45% / 0.10), transparent 60%),
-      radial-gradient(50rem 34rem at 92% 0%, hsl(38 94% 56% / 0.07), transparent 62%);
-    background-repeat: no-repeat;
+    font-feature-settings: "ss01", "cv05", "tnum" 0;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.28);
+    background: hsl(var(--primary) / 0.26);
   }
 
   ::-webkit-scrollbar {
@@ -68,20 +209,77 @@
     height: 10px;
   }
   ::-webkit-scrollbar-thumb {
-    background: hsl(var(--border));
+    background: hsl(var(--border-strong));
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+    background-clip: content-box;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+@property --beam-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
 }
 
 @layer components {
+  /*
+    Glass instrument panel with a cursor-following spotlight and a glowing edge
+    (Aceternity "card spotlight" / ReactBits "SpotlightCard" style). The shell sets
+    --mx/--my on the hovered panel; nothing per-card is needed.
+  */
   .panel {
-    @apply rounded-2xl border border-border bg-card/70 backdrop-blur-sm;
+    @apply relative rounded-xl border border-border/80 bg-card/70 backdrop-blur-xl;
+    isolation: isolate;
+    box-shadow: var(--panel-shadow);
+  }
+  .panel::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), hsl(var(--primary) / 0.1), transparent 45%);
+  }
+  .panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    padding: 1px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), hsl(var(--primary) / 0.75), transparent 50%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+  .panel:hover::before,
+  .panel:hover::after {
+    opacity: 1;
+  }
+
+  .well {
+    @apply rounded-lg border border-border/80 bg-background/40;
   }
 
   .eyebrow {
-    @apply text-[10px] font-semibold uppercase tracking-[0.24em] text-muted-foreground;
+    @apply text-[11px] font-medium tracking-normal text-muted-foreground;
   }
 
   .num {
@@ -89,6 +287,159 @@
   }
 
   .row-hover {
-    @apply transition-colors duration-200 hover:bg-secondary/50;
+    @apply transition-colors duration-150 hover:bg-primary/[0.06];
+  }
+
+  .live-dot {
+    @apply relative inline-flex h-1.5 w-1.5;
+  }
+
+  /* Heading ink: a soft vertical fade on display type (Aceternity-style). */
+  .ink-gradient {
+    background-image: linear-gradient(180deg, hsl(var(--foreground)) 30%, hsl(var(--foreground) / 0.62));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  /* Shimmering text (Motion Primitives "TextShimmer" / ReactBits "ShinyText"). */
+  .text-shimmer {
+    background-image: linear-gradient(
+      110deg,
+      hsl(var(--muted-foreground)) 35%,
+      hsl(var(--primary)) 50%,
+      hsl(var(--muted-foreground)) 65%
+    );
+    background-size: 250% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shine 3.2s linear infinite;
+  }
+
+  /* Moving border beam (Magic UI "BorderBeam" / Aceternity "moving border"). */
+  .border-beam {
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    border-radius: inherit;
+    padding: var(--beam-width, 1.5px);
+    pointer-events: none;
+    background: conic-gradient(
+      from var(--beam-angle),
+      transparent 0 70%,
+      var(--beam-color, hsl(var(--primary))) 86%,
+      transparent 100%
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    animation: beam-spin var(--beam-duration, 5s) linear infinite;
+  }
+
+  /* Aurora backdrop blobs. */
+  .aurora-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(90px);
+    opacity: var(--aurora-opacity);
+    mix-blend-mode: var(--aurora-blend);
+    will-change: transform;
+  }
+
+  /* Dot grid that fades out from the top — gives the canvas a chart-paper texture. */
+  .dot-grid {
+    background-image: radial-gradient(hsl(var(--foreground) / 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #000 30%, transparent 75%);
+  }
+
+  .line-grid {
+    background-image:
+      linear-gradient(to right, hsl(var(--border) / 0.45) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(var(--border) / 0.45) 1px, transparent 1px);
+    background-size: 36px 36px;
+  }
+
+  /* Radar sweep for the network map and hero. */
+  .radar-sweep {
+    border-radius: 9999px;
+    background: conic-gradient(from 0deg, transparent 0deg, transparent 290deg, hsl(var(--primary) / 0.35) 360deg);
+    animation: radar-spin 5s linear infinite;
+  }
+
+  /* Rain streaks (Aceternity "Meteors", re-cast as monsoon rain). */
+  .rain-drop {
+    position: absolute;
+    top: -30%;
+    width: 1px;
+    height: 70px;
+    border-radius: 9999px;
+    background: linear-gradient(to bottom, transparent, hsl(var(--primary) / 0.7));
+    animation: rain-fall linear infinite;
+  }
+
+  .noise {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
+    opacity: 0.035;
+    mix-blend-mode: overlay;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+}
+
+@keyframes shine {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@keyframes beam-spin {
+  to { --beam-angle: 360deg; }
+}
+@keyframes radar-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes rain-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(18deg); opacity: 0; }
+  12% { opacity: 1; }
+  100% { transform: translate3d(-160px, 520px, 0) rotate(18deg); opacity: 0; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+@keyframes drizzle {
+  0% { transform: translateY(-6px); opacity: 0; }
+  30% { opacity: 1; }
+  100% { transform: translateY(8px); opacity: 0; }
+}
+@keyframes aurora-a {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(12vw, 8vh, 0) scale(1.15); }
+}
+@keyframes aurora-b {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1.1); }
+  50% { transform: translate3d(-10vw, 12vh, 0) scale(0.92); }
+}
+@keyframes aurora-c {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.95); }
+  50% { transform: translate3d(6vw, -10vh, 0) scale(1.2); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
   }
 }

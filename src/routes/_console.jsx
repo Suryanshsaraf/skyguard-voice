@@ -12,17 +12,26 @@ export const Route = createFileRoute("/_console")({
 });
 
 const ROLE_KEY = "skyguard_view_role";
+const THEME_KEY = "skyguard_theme";
 const OPERATOR = { full_name: "Console operator", email: "" };
 
 function ConsoleLayout() {
   const [role, setRole] = useState("admin");
+  const [theme, setTheme] = useState("dark");
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(ROLE_KEY);
-      if (ROLES.includes(saved)) setRole(saved);
+      const savedRole = window.localStorage.getItem(ROLE_KEY);
+      if (ROLES.includes(savedRole)) setRole(savedRole);
+      const savedTheme = window.localStorage.getItem(THEME_KEY);
+      if (savedTheme === "light" || savedTheme === "dark") {
+        setTheme(savedTheme);
+        document.documentElement.setAttribute("data-theme", savedTheme);
+      } else {
+        document.documentElement.setAttribute("data-theme", "dark");
+      }
     } catch {
-      // Storage unavailable (private mode): keep the default role.
+      // Storage unavailable (private mode): keep the defaults.
     }
   }, []);
 
@@ -35,8 +44,19 @@ function ConsoleLayout() {
     }
   };
 
+  const toggleTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    try {
+      document.documentElement.setAttribute("data-theme", next);
+      window.localStorage.setItem(THEME_KEY, next);
+    } catch {
+      // Not persisted; the choice still applies for this visit.
+    }
+  };
+
   return (
-    <AppShell user={OPERATOR} role={role} onRoleChange={changeRole}>
+    <AppShell user={OPERATOR} role={role} onRoleChange={changeRole} theme={theme} onThemeToggle={toggleTheme}>
       <ViewContext.Provider value={{ user: OPERATOR, role }}>
         <Outlet />
       </ViewContext.Provider>

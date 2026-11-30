@@ -1,11 +1,13 @@
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Mic } from "lucide-react";
+import { Loader2, Mic, Wrench } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import StatusPill from "@/components/StatusPill";
+import BorderBeam from "@/components/fx/BorderBeam";
+import Waveform from "@/components/fx/Waveform";
 import { updateTicket } from "@/lib/server-fns";
 import { ISSUE_LABELS, TECHNICIAN_VOICE_PRESETS } from "@/lib/skyguard";
 import { clockOf, dayOf } from "@/lib/format";
@@ -58,15 +60,32 @@ export default function TicketCard({ ticket, assignee }) {
     setListening(true);
   };
 
+  const urgent = ticket.priority === "high" && ticket.status !== "resolved";
+  const resolved = ticket.status === "resolved";
+
   return (
-    <div className="panel p-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="num text-[10px] text-muted-foreground">{ticket.reference}</p>
-          <p className="truncate font-heading text-sm font-medium text-foreground">{ticket.title}</p>
+    <div className={`panel h-full overflow-hidden p-5 ${resolved ? "opacity-80" : ""}`}>
+      {urgent && <BorderBeam color="hsl(var(--alert))" duration={6} />}
+      <div
+        className="pointer-events-none absolute -right-12 -top-12 h-32 w-32 rounded-full opacity-20 blur-2xl"
+        style={{ background: resolved ? "hsl(var(--normal))" : urgent ? "hsl(var(--alert))" : "hsl(var(--maintenance))" }}
+      />
+      <div className="relative flex items-start justify-between gap-3">
+        <div className="flex min-w-0 gap-3">
+          <span
+            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${
+              resolved ? "bg-normal/10 text-normal ring-normal/30" : "bg-maintenance/10 text-maintenance ring-maintenance/30"
+            }`}
+          >
+            <Wrench className="h-4.5 w-4.5" />
+          </span>
+          <div className="min-w-0">
+          <p className="num text-[10.5px] text-muted-foreground">{ticket.reference}</p>
+          <p className="truncate font-heading text-[15px] font-semibold text-foreground">{ticket.title}</p>
           <p className="truncate text-[11px] text-muted-foreground">
             {ticket.station_code} · {ticket.station_name} · opened {dayOf(ticket.opened_at)} {clockOf(ticket.opened_at)}
           </p>
+          </div>
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1.5">
           <StatusPill status={ticket.status} />
@@ -74,7 +93,7 @@ export default function TicketCard({ ticket, assignee }) {
         </div>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
+      <div className="relative mt-3 flex flex-wrap items-center gap-2 text-[11px] text-muted-foreground">
         <span className="rounded-full border border-border px-2 py-0.5">{ISSUE_LABELS[ticket.issue] || "Other"}</span>
         <span>{ticket.assigned_to ? `Assigned to ${ticket.assigned_to}` : "Unassigned"}</span>
       </div>
@@ -86,7 +105,7 @@ export default function TicketCard({ ticket, assignee }) {
       )}
 
       {open ? (
-        <div className="mt-3 space-y-2.5 rounded-xl border border-border bg-background/40 p-3">
+        <div className="relative mt-3 animate-rise-in space-y-2.5 rounded-xl border border-primary/25 bg-gradient-to-b from-primary/[0.07] to-background/40 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="eyebrow">Voice or typed repair note</p>
             <Button
@@ -101,6 +120,7 @@ export default function TicketCard({ ticket, assignee }) {
               {listening ? "Listening…" : "Speak repair note"}
             </Button>
           </div>
+          {listening && <Waveform active bars={30} className="h-6" tone="bg-normal" />}
           <div className="flex flex-wrap gap-1">
             {TECHNICIAN_VOICE_PRESETS.slice(0, 2).map((preset) => (
               <button
@@ -139,7 +159,7 @@ export default function TicketCard({ ticket, assignee }) {
           </div>
         </div>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="relative mt-4 flex flex-wrap gap-2">
           {ticket.status !== "resolved" && (
             <Button
               size="sm"

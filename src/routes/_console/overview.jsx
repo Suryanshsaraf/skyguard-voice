@@ -2,11 +2,13 @@ import { useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, PhoneCall, ScanSearch, Zap } from "lucide-react";
+import { CloudLightning, Loader2, PhoneCall, Radio, ScanSearch, Waves, Wrench, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import PageHeader from "@/components/PageHeader";
+import NetworkHero from "@/components/NetworkHero";
+import { Stagger, StaggerItem } from "@/components/fx/Stagger";
+import EmptyState, { WeatherGlyph } from "@/components/fx/EmptyState";
 import KpiRow from "@/components/KpiRow";
 import StationGridMap from "@/components/StationGridMap";
 import VoiceQueue from "@/components/VoiceQueue";
@@ -17,7 +19,7 @@ import { detectAnomalies, injectDemoReading } from "@/lib/server-fns";
 import { clockOf } from "@/lib/format";
 import { useView } from "@/lib/view";
 
-export const Route = createFileRoute("/_console/")({
+export const Route = createFileRoute("/_console/overview")({
   component: OverviewPage,
   head: () => ({ meta: [{ title: "Network overview — SkyGuard Voice" }] }),
 });
@@ -85,63 +87,57 @@ function OverviewPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader
-        eyebrow="Operations · hackathon prototype (demo telemetry)"
-        title="Weather network overview"
-        description="Every flagged reading becomes a phone call. Caretakers confirm what is actually happening on the ground, so a real storm is never dismissed as a broken sensor — and a dusty panel never triggers a district alert."
-      >
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={simScenario} onValueChange={setSimScenario}>
-            <SelectTrigger className="h-8 w-[154px] rounded-full border-border bg-card/60 text-[11px]">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="cyclone_drop" className="text-xs">Sim: Cyclone drop</SelectItem>
-              <SelectItem value="temp_spike" className="text-xs">Sim: Temp spike</SelectItem>
-              <SelectItem value="flatline" className="text-xs">Sim: Flatline sensor</SelectItem>
-              <SelectItem value="drift" className="text-xs">Sim: Sensor drift</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" className="rounded-full border-border" onClick={simulateAnomaly} disabled={running || stations.length === 0}>
-            <Zap className="mr-1.5 h-3.5 w-3.5 text-amber-400" />
-            Inject &amp; detect
-          </Button>
-          <Button size="sm" variant="outline" className="rounded-full border-border" onClick={runDetector} disabled={running}>
-            {running ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <ScanSearch className="mr-1.5 h-3.5 w-3.5" />}
-            Run detector
-          </Button>
-          <Button asChild size="sm" className="rounded-full">
-            <Link to="/calls">
-              <PhoneCall className="mr-1.5 h-3.5 w-3.5" />
-              Trigger voice check
-            </Link>
-          </Button>
-        </div>
-      </PageHeader>
+      <NetworkHero stations={stations} openAnomalies={openAnomalies.length}>
+        <Select value={simScenario} onValueChange={setSimScenario}>
+          <SelectTrigger className="h-8 w-[158px] rounded-full border-border bg-card/70 text-[11px] backdrop-blur-xl">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="cyclone_drop" className="text-xs">Sim: Cyclone drop</SelectItem>
+            <SelectItem value="temp_spike" className="text-xs">Sim: Temp spike</SelectItem>
+            <SelectItem value="flatline" className="text-xs">Sim: Flatline sensor</SelectItem>
+            <SelectItem value="drift" className="text-xs">Sim: Sensor drift</SelectItem>
+          </SelectContent>
+        </Select>
+        <Button size="sm" variant="outline" className="rounded-full border-border" onClick={simulateAnomaly} disabled={running || stations.length === 0}>
+          <Zap className="mr-1 h-3.5 w-3.5 text-watch" />
+          Inject &amp; detect
+        </Button>
+        <Button size="sm" variant="outline" className="rounded-full border-border" onClick={runDetector} disabled={running}>
+          {running ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : <ScanSearch className="mr-1 h-3.5 w-3.5" />}
+          Run detector
+        </Button>
+        <Button asChild size="sm" className="rounded-full">
+          <Link to="/calls">
+            <PhoneCall className="mr-1 h-3.5 w-3.5" />
+            Trigger voice check
+          </Link>
+        </Button>
+      </NetworkHero>
 
       <KpiRow
         items={[
-          { label: "Stations reporting", value: String(stations.length), hint: "Simulated AWS telemetry · IST" },
-          { label: "Open anomalies", value: String(openAnomalies.length), hint: "Awaiting caretaker confirmation", tone: "amber" },
-          { label: "Weather alerts", value: String(openWeather.length), hint: "Confirmed on the ground", tone: "red" },
-          { label: "Maintenance queue", value: String(openTickets.length), hint: "Sensor and power faults", tone: "violet" },
+          { label: "Stations reporting", value: String(stations.length), hint: "Simulated AWS telemetry · IST", icon: Radio },
+          { label: "Open anomalies", value: String(openAnomalies.length), hint: "Awaiting caretaker confirmation", tone: "amber", icon: Waves },
+          { label: "Weather alerts", value: String(openWeather.length), hint: "Confirmed on the ground", tone: "red", icon: CloudLightning },
+          { label: "Maintenance queue", value: String(openTickets.length), hint: "Sensor and power faults", tone: "violet", icon: Wrench },
         ]}
       />
 
       {stationsQuery.isLoading ? (
-        <div className="panel flex items-center justify-center gap-2 p-16 text-xs text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> Loading the network…
+        <div className="panel flex flex-col items-center justify-center gap-2 p-16 text-xs text-muted-foreground">
+          <WeatherGlyph mode="rain" />
+          <span className="text-shimmer font-medium">Loading the network…</span>
         </div>
       ) : stations.length === 0 ? (
-        <div className="panel p-10 text-center">
-          <p className="font-heading text-sm text-foreground">No stations on file yet</p>
-          <p className="mt-1 text-xs text-muted-foreground">Add a station record to start monitoring the network.</p>
-        </div>
+        <EmptyState title="No stations on file yet" body="Add a station record in Admin & QC to start monitoring the network." />
       ) : (
-        <>
+        <Stagger className="space-y-6" delay={0.25} stagger={0.1}>
           <div className="grid gap-6 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-            <StationGridMap stations={stations} selectedId={selectedId} onSelect={setPicked} />
-            <div className="space-y-6">
+            <StaggerItem>
+              <StationGridMap stations={stations} selectedId={selectedId} onSelect={setPicked} />
+            </StaggerItem>
+            <StaggerItem className="space-y-6">
               <VoiceQueue
                 items={openAnomalies.slice(0, 4).map((anomaly) => ({
                   id: anomaly.id,
@@ -163,9 +159,10 @@ function OverviewPage() {
                   severity: anomaly.severity,
                 }))}
               />
-            </div>
+            </StaggerItem>
           </div>
 
+          <StaggerItem>
           <IncidentTable
             title="Latest incidents"
             items={incidents.slice(0, 5).map((incident) => ({
@@ -179,7 +176,8 @@ function OverviewPage() {
               detected_at: clockOf(incident.detected_at),
             }))}
           />
-        </>
+          </StaggerItem>
+        </Stagger>
       )}
     </div>
   );
