@@ -86,7 +86,7 @@ function OverviewPage() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <NetworkHero stations={stations} openAnomalies={openAnomalies.length}>
         <Select value={simScenario} onValueChange={setSimScenario}>
           <SelectTrigger className="h-8 w-[158px] rounded-full border-border bg-card/70 text-[11px] backdrop-blur-xl">
