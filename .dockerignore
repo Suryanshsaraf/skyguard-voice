@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+*.local
+.dev.vars*
+node_modules
+dist
+.tanstack
+.wrangler
+.claude
+*.log

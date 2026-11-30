@@ -1,0 +1,12 @@
+# Start the app:  docker compose up --build
+# Then open:      http://localhost:3000
+# No .env file or secret keys are needed: the app runs on its built-in demo data,
+# which resets whenever the container restarts.
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      ALLOW_MEMORY_DB: "1"

@@ -33,6 +33,14 @@
 
 The browser never talks to Supabase. Pages call the app's server functions (`src/lib/queries.js` for reads, `src/lib/server-fns.js` for actions), and only the server holds the Supabase key.
 
+## Run with Docker
+
+```bash
+docker compose up --build   # http://localhost:3000
+```
+
+No `.env` file or secret keys are needed. The container uses the in-memory demo database (reset on every restart).
+
 ## Run locally
 
 ```bash
