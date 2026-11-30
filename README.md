@@ -3,6 +3,7 @@
 **SkyGuard Voice** is a voice-first weather anomaly triage platform for India's Automatic Weather Stations (AWS). It combines multi-method anomaly detection with multilingual voice verification from local caretakers and voice-driven ticket closure by field technicians to separate genuine extreme weather from faulty sensors.
 
 > **Demo Notice:** Simulated station telemetry, voice telephony (Web Speech synthesis/recognition with text & DTMF fallback), and local demo data in this prototype are for demonstration—not live IMD feeds.
+Link for the Demo - https://skyguard-voice.onrender.com/ 
 
 ## Key Capabilities
 
