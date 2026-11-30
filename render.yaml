@@ -1,0 +1,19 @@
+# Render Blueprint: one Node web service.
+# In Render: New → Blueprint → pick this repository. Render reads this file, then asks for the
+# two secret values marked `sync: false` (paste them from Supabase → Project Settings → API).
+services:
+  - type: web
+    name: skyguard-voice
+    runtime: node
+    plan: free
+    region: singapore # closest Render region to a Supabase project in Mumbai (ap-south-1)
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.12.0
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

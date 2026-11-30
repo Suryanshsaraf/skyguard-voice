@@ -20,21 +20,53 @@
    - **Possible equipment fault** → quarantines suspect readings (raw data always preserved) and opens Ticket (`TKT-1082+`)
    - **Voice Ticket Closure** → Field Technicians can dictate repair notes directly on maintenance tickets
 4. **Admin & Quality Control (`/admin`):**
-   - Configure detection thresholds, 600 km radius, QC quarantine policy, station/caretaker registry, and inspect the immutable `AuditLog`.
+   - Configure detection thresholds, 600 km radius, QC quarantine policy, station/caretaker registry, and inspect the append-only audit log (the database rejects any edit or delete).
 
-## Local Quickstart (No Paid APIs Required)
+## How it fits together
+
+| Part | Technology |
+|---|---|
+| App (pages + server functions) | TanStack Start (React 19), running on Node.js |
+| Database | **Supabase** (Postgres). Without keys, an in-memory demo database is used instead |
+| Hosting | **Render** web service (`render.yaml`) |
+| Access | **No login.** The console opens directly; "View as" in the header switches the role view |
+
+The browser never talks to Supabase. Pages call the app's server functions (`src/lib/queries.js` for reads, `src/lib/server-fns.js` for actions), and only the server holds the Supabase key.
+
+## Run locally
 
 ```bash
-npm install --legacy-peer-deps
-npm run dev      # starts local app + built-in in-memory demo DB at http://localhost:5173
+npm install
+npm run dev      # http://localhost:5173
 ```
 
-Open **http://localhost:5173/login** and pick any role under **Local Demo Mode** (*Network Admin*, *District Officer*, *Field Technician*, or *Station Caretaker*).
+With no `.env`, the app uses the in-memory demo database (reset on every restart). To use Supabase locally, copy `.env.example` to `.env` and fill in the two keys.
 
-## Tests, Lint & Build
+## Set up Supabase (once)
+
+1. Create a project at [supabase.com](https://supabase.com) (region: **Mumbai, ap-south-1**).
+2. Open **SQL Editor**, paste and run `supabase/migrations/0001_init.sql` (tables, rules, security).
+3. Paste and run `supabase/migrations/0002_grants.sql` (gives the app server access to those tables).
+4. Paste and run `supabase/seed.sql` (demo stations, readings, incidents…). It only runs on an empty database.
+5. In **Project Settings → API**, copy the **Project URL** and the **service_role** secret key.
+
+## Deploy to Render
+
+1. Push this repository to GitHub.
+2. In Render: **New → Blueprint**, pick the repository. Render reads `render.yaml`.
+3. When asked, paste `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`.
+4. After the deploy, open `https://<your-service>.onrender.com/api/health`; it should show `{"ok":true,"db":"supabase"}`.
+
+**Keep it awake (free tiers):** Render's free service sleeps after ~15 idle minutes, and a free Supabase project pauses after ~7 idle days. Point a free uptime monitor (for example UptimeRobot) at `/api/health` every 10–15 minutes to prevent both.
+
+> ⚠ **No login:** anyone with the URL can use the console, including changing settings and stations. Fine for a demo; add access control before real use.
+
+## Tests, lint and build
 
 ```bash
-npm test         # Vitest suite (detector, NLU, negation, digits, local DB)
-npm run lint     # ESLint check
-npm run build    # Production build -> dist/client + dist/server
+npm test         # unit tests: detector, NLU, every workflow, schema checks
+npm run lint     # ESLint
+npm run build    # production build → dist/client + dist/server
+npm start        # production server (needs Supabase keys, or ALLOW_MEMORY_DB=1)
+npm run smoke    # HTTP smoke test against a running server (BASE_URL, SMOKE_PROD=1 for npm start)
 ```

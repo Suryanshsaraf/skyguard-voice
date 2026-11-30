@@ -1,0 +1,14 @@
+# Use LF line endings for every text file, on every OS (Render builds on Linux).
+# Overrides a machine-wide core.autocrlf setting for this repository.
+* text=auto eol=lf
+
+# Binary files: never touch their bytes.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pdf binary

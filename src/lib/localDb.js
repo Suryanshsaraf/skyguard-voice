@@ -1,34 +1,3 @@
-const DEMO_USERS = {
-  admin: {
-    id: "usr-admin",
-    email: "admin@skyguard.in",
-    full_name: "Aarav Deshmukh",
-    role: "admin",
-    staff_role: "admin",
-  },
-  officer: {
-    id: "usr-officer",
-    email: "officer@skyguard.in",
-    full_name: "Meera Krishnan",
-    role: "user",
-    staff_role: "officer",
-  },
-  technician: {
-    id: "usr-tech",
-    email: "tech@skyguard.in",
-    full_name: "Vikram Patel",
-    role: "user",
-    staff_role: "technician",
-  },
-  caretaker: {
-    id: "usr-caretaker",
-    email: "caretaker@skyguard.in",
-    full_name: "Ramesh Sawant",
-    role: "user",
-    staff_role: "caretaker",
-  },
-};
-
 function createSeedState() {
   const now = Date.now();
   const hourMs = 3600 * 1000;
@@ -307,7 +276,7 @@ function createSeedState() {
       station_code: "VAR-05",
       station_name: "Varanasi Plains",
       incident_id: "inc-2",
-      issue: "sensor_fault",
+      issue: "sensor",
       title: "Sensor fault or loose wiring — VAR-05 Varanasi Plains",
       priority: "high",
       status: "open",
@@ -454,7 +423,6 @@ function createSeedState() {
     Transcript: transcripts,
     Settings: settings,
     AuditLog: auditLogs,
-    User: Object.values(DEMO_USERS),
   };
 }
 
@@ -473,6 +441,21 @@ function sortItems(items, sort) {
 
 function matchFilter(item, query = {}) {
   return Object.entries(query).every(([k, v]) => item?.[k] === v);
+}
+
+// Human references, matching incident_ref_seq / ticket_ref_seq in the Supabase schema.
+const REFERENCE_SERIES = { Incident: { prefix: "INC-", start: 2041 }, Ticket: { prefix: "TKT-", start: 1082 } };
+
+function nextReference(store, name) {
+  const { prefix, start } = REFERENCE_SERIES[name];
+  store.__sequences ||= {};
+  const highestUsed = (store[name] || []).reduce((max, item) => {
+    const n = Number(String(item.reference || "").slice(prefix.length));
+    return Number.isFinite(n) && n > max ? n : max;
+  }, start - 1);
+  const next = Math.max(highestUsed, store.__sequences[name] ?? start - 1) + 1;
+  store.__sequences[name] = next;
+  return `${prefix}${next}`;
 }
 
 function getStore() {
@@ -514,6 +497,10 @@ function makeEntityApi(name) {
         created_date: new Date().toISOString(),
         ...data,
       };
+      // Same as the Postgres sequences: references keep counting up and are never reused.
+      if (REFERENCE_SERIES[name] && !record.reference) {
+        record.reference = nextReference(store, name);
+      }
       store[name].push(record);
       return record;
     },
@@ -557,37 +544,7 @@ const entities = new Proxy(
   },
 );
 
-export function getDemoUser(role = "admin") {
-  return DEMO_USERS[role] || DEMO_USERS.admin;
-}
-
-export function getLocalDb(request) {
-  let demoRole = null;
-  if (request?.headers) {
-    const headerRole = request.headers.get("x-demo-role");
-    if (headerRole && DEMO_USERS[headerRole]) demoRole = headerRole;
-    if (!demoRole) {
-      const cookie = request.headers.get("cookie") || "";
-      const m = cookie.match(/skyguard_demo_role=([a-z]+)/);
-      if (m && DEMO_USERS[m[1]]) demoRole = m[1];
-    }
-  }
-  const user = demoRole ? DEMO_USERS[demoRole] : null;
-  const auth = {
-    hasToken: () => Boolean(user),
-    isAuthenticated: async () => Boolean(user),
-    me: async () => {
-      if (!user) throw Object.assign(new Error("Unauthorized"), { status: 401 });
-      return user;
-    },
-    logout: () => {},
-    redirectToLogin: () => {},
-    setToken: () => {},
-  };
-  return {
-    auth,
-    entities,
-    asServiceRole: { auth, entities },
-    integrations: { Core: { UploadFile: async () => ({ file_url: "" }) } },
-  };
+/** The in-memory database (local demo and tests). Same entity API as the Supabase adapter. */
+export function getLocalDb() {
+  return { entities };
 }

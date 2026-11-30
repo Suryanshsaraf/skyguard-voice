@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LogOut, Radio, Waves } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Radio, Waves } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAuth } from "@/lib/AuthContext";
 import { cn } from "@/lib/utils";
 import { initialsOf, navFor, ROLE_LABELS, ROLE_SHORT, ROLES } from "@/lib/roles";
 
@@ -53,10 +51,9 @@ function NavLink({ to, label, icon: Icon, active, mobile }) {
   );
 }
 
-export default function AppShell({ user, role, canPreview, onRoleChange, children }) {
+export default function AppShell({ user, role, onRoleChange, children }) {
   const items = navFor(role);
   const pathname = useRouterState({ select: (state) => state.location.pathname });
-  const { logout } = useAuth();
   const [clock, setClock] = useState("--:--");
 
   useEffect(() => {
@@ -100,12 +97,9 @@ export default function AppShell({ user, role, canPreview, onRoleChange, childre
               {initialsOf(user?.full_name, user?.email)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-xs font-medium text-foreground">{user?.full_name || "Signed in"}</p>
-              <p className="truncate text-[10px] text-muted-foreground">{ROLE_LABELS[role]}</p>
+              <p className="truncate text-xs font-medium text-foreground">{user?.full_name || "Console operator"}</p>
+              <p className="truncate text-[10px] text-muted-foreground">Viewing as {ROLE_LABELS[role]}</p>
             </div>
-            <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground" onClick={() => logout()} aria-label="Sign out">
-              <LogOut className="h-3.5 w-3.5" />
-            </Button>
           </div>
         </div>
       </aside>
@@ -128,32 +122,21 @@ export default function AppShell({ user, role, canPreview, onRoleChange, childre
               <span className="num text-[11px] text-muted-foreground">{clock} IST</span>
             </div>
             <div className="flex items-center gap-2">
-              {canPreview && (
-                <Select value={role} onValueChange={onRoleChange}>
-                  <SelectTrigger className="h-8 w-[152px] rounded-full border-border bg-card/60 text-[11px]">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {ROLES.map((option) => (
-                      <SelectItem key={option} value={option} className="text-xs">
-                        View as · {ROLE_SHORT[option]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
+              <Select value={role} onValueChange={onRoleChange}>
+                <SelectTrigger className="h-8 w-[152px] rounded-full border-border bg-card/60 text-[11px]">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ROLES.map((option) => (
+                    <SelectItem key={option} value={option} className="text-xs">
+                      View as · {ROLE_SHORT[option]}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
               <span className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-secondary text-[11px] font-semibold lg:hidden">
                 {initialsOf(user?.full_name, user?.email)}
               </span>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8 text-muted-foreground lg:hidden"
-                onClick={() => logout()}
-                aria-label="Sign out"
-              >
-                <LogOut className="h-4 w-4" />
-              </Button>
             </div>
           </div>
           <div className="flex gap-1.5 overflow-x-auto px-3 pb-2.5 lg:hidden">

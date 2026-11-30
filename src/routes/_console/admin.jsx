@@ -1,0 +1,344 @@
+import { useEffect, useState } from "react";
+import { createFileRoute } from "@tanstack/react-router";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { Loader2, Plus, Save, ShieldCheck, Sliders } from "lucide-react";
+import { toast } from "sonner";
+import PageHeader from "@/components/PageHeader";
+import StatusPill from "@/components/StatusPill";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { fetchAuditLogs, fetchSettings, fetchStations } from "@/lib/data";
+import { saveDetectionSettings, saveStation } from "@/lib/server-fns";
+import { DEFAULT_DETECTION_CONFIG, LANGUAGES } from "@/lib/skyguard";
+import { clockOf, dayOf } from "@/lib/format";
+import { useView } from "@/lib/view";
+
+export const Route = createFileRoute("/_console/admin")({
+  component: AdminPage,
+  head: () => ({ meta: [{ title: "Admin & QC — SkyGuard Voice" }] }),
+});
+
+function AdminPage() {
+  const { role } = useView();
+  const isAdmin = role === "admin";
+  const queryClient = useQueryClient();
+  const saveCfg = useServerFn(saveDetectionSettings);
+  const upsertStation = useServerFn(saveStation);
+
+  const settingsQuery = useQuery({ queryKey: ["settings"], queryFn: fetchSettings });
+  const stationsQuery = useQuery({ queryKey: ["stations"], queryFn: fetchStations });
+  const auditQuery = useQuery({ queryKey: ["auditLogs"], queryFn: fetchAuditLogs });
+
+  const [cfg, setCfg] = useState(DEFAULT_DETECTION_CONFIG);
+  const [savingCfg, setSavingCfg] = useState(false);
+
+  const [editingStation, setEditingStation] = useState(null);
+  const [savingStation, setSavingStation] = useState(false);
+
+  useEffect(() => {
+    if (settingsQuery.data) {
+      setCfg({ ...DEFAULT_DETECTION_CONFIG, ...settingsQuery.data });
+    }
+  }, [settingsQuery.data]);
+
+  const handleSaveCfg = async (e) => {
+    e.preventDefault();
+    setSavingCfg(true);
+    try {
+      await saveCfg({
+        data: {
+          zThreshold: Number(cfg.zThreshold),
+          mediumThreshold: Number(cfg.mediumThreshold),
+          highThreshold: Number(cfg.highThreshold),
+          neighborRadiusKm: Number(cfg.neighborRadiusKm),
+          confidenceReviewCutoff: Number(cfg.confidenceReviewCutoff),
+          autoQuarantineOnFault: Boolean(cfg.autoQuarantineOnFault),
+        },
+      });
+      toast.success("Detection thresholds & QC policy saved");
+      queryClient.invalidateQueries();
+    } catch (err) {
+      toast.error(err?.message || "Could not save settings");
+    } finally {
+      setSavingCfg(false);
+    }
+  };
+
+  const handleSaveStation = async (e) => {
+    e.preventDefault();
+    if (!editingStation) return;
+    setSavingStation(true);
+    try {
+      await upsertStation({
+        data: {
+          id: editingStation.id || undefined,
+          code: editingStation.code.trim(),
+          name: editingStation.name.trim(),
+          district: editingStation.district.trim(),
+          latitude: Number(editingStation.latitude),
+          longitude: Number(editingStation.longitude),
+          caretaker_name: editingStation.caretaker_name.trim(),
+          caretaker_contact: editingStation.caretaker_contact.trim(),
+          language: editingStation.language,
+          status: editingStation.status,
+        },
+      });
+      toast.success(editingStation.id ? "Station updated" : "Station added");
+      setEditingStation(null);
+      queryClient.invalidateQueries();
+    } catch (err) {
+      toast.error(err?.message || "Could not save station");
+    } finally {
+      setSavingStation(false);
+    }
+  };
+
+  const stations = stationsQuery.data || [];
+  const auditLogs = auditQuery.data || [];
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Network governance & quality control"
+        title="Admin, thresholds & audit log"
+        description="Configure anomaly z-score thresholds, 600 km spatial comparison radius, caretaker language defaults, and inspect the immutable QC audit trail."
+      >
+        {isAdmin && (
+          <Button
+            size="sm"
+            className="rounded-full"
+            onClick={() =>
+              setEditingStation({
+                code: "",
+                name: "",
+                district: "",
+                latitude: 20.5,
+                longitude: 78.9,
+                caretaker_name: "",
+                caretaker_contact: "+91 ",
+                language: "hindi",
+                status: "normal",
+              })
+            }
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add station
+          </Button>
+        )}
+      </PageHeader>
+
+      <div className="grid gap-6 lg:grid-cols-12">
+        <section className="panel p-5 lg:col-span-5">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <p className="eyebrow">Detection & QC policy</p>
+              <h2 className="mt-1 font-heading text-base font-medium text-foreground">Thresholds & guardrails</h2>
+            </div>
+            <Sliders className="h-4 w-4 text-muted-foreground" />
+          </div>
+
+          <form onSubmit={handleSaveCfg} className="mt-4 space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="eyebrow block">Flag |z| &ge;</label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={cfg.zThreshold}
+                  disabled={!isAdmin}
+                  onChange={(e) => setCfg({ ...cfg, zThreshold: e.target.value })}
+                  className="mt-1 h-9 border-border bg-background/60 text-xs"
+                />
+              </div>
+              <div>
+                <label className="eyebrow block">Neighbour radius (km)</label>
+                <Input
+                  type="number"
+                  step="50"
+                  value={cfg.neighborRadiusKm}
+                  disabled={!isAdmin}
+                  onChange={(e) => setCfg({ ...cfg, neighborRadiusKm: e.target.value })}
+                  className="mt-1 h-9 border-border bg-background/60 text-xs"
+                />
+              </div>
+              <div>
+                <label className="eyebrow block">Medium severity &ge;</label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={cfg.mediumThreshold}
+                  disabled={!isAdmin}
+                  onChange={(e) => setCfg({ ...cfg, mediumThreshold: e.target.value })}
+                  className="mt-1 h-9 border-border bg-background/60 text-xs"
+                />
+              </div>
+              <div>
+                <label className="eyebrow block">High severity &ge;</label>
+                <Input
+                  type="number"
+                  step="0.1"
+                  value={cfg.highThreshold}
+                  disabled={!isAdmin}
+                  onChange={(e) => setCfg({ ...cfg, highThreshold: e.target.value })}
+                  className="mt-1 h-9 border-border bg-background/60 text-xs"
+                />
+              </div>
+              <div>
+                <label className="eyebrow block">Review cutoff</label>
+                <Input
+                  type="number"
+                  step="0.05"
+                  min="0.3"
+                  max="0.95"
+                  value={cfg.confidenceReviewCutoff}
+                  disabled={!isAdmin}
+                  onChange={(e) => setCfg({ ...cfg, confidenceReviewCutoff: e.target.value })}
+                  className="mt-1 h-9 border-border bg-background/60 text-xs"
+                />
+              </div>
+              <div className="flex items-end pb-1">
+                <label className="flex cursor-pointer items-center gap-2 text-xs text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(cfg.autoQuarantineOnFault)}
+                    disabled={!isAdmin}
+                    onChange={(e) => setCfg({ ...cfg, autoQuarantineOnFault: e.target.checked })}
+                    className="h-4 w-4 rounded border-border"
+                  />
+                  Auto-quarantine fault readings
+                </label>
+              </div>
+            </div>
+
+            {isAdmin ? (
+              <Button size="sm" type="submit" className="rounded-full" disabled={savingCfg}>
+                {savingCfg ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
+                Save policy
+              </Button>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">Switch to Network Admin in the header to modify policy.</p>
+            )}
+          </form>
+
+        </section>
+
+        <section className="panel p-5 lg:col-span-7">
+          <div className="flex items-center justify-between border-b border-border pb-3">
+            <div>
+              <p className="eyebrow">Station & caretaker registry</p>
+              <h2 className="mt-1 font-heading text-base font-medium text-foreground">Manage stations ({stations.length})</h2>
+            </div>
+          </div>
+
+          {editingStation && (
+            <form onSubmit={handleSaveStation} className="mt-4 space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+              <p className="eyebrow">{editingStation.id ? `Edit ${editingStation.code}` : "New AWS station"}</p>
+              <div className="grid gap-2.5 sm:grid-cols-3">
+                <Input placeholder="Code (e.g. JAI-09)" value={editingStation.code} onChange={(e) => setEditingStation({ ...editingStation, code: e.target.value })} className="h-8 text-xs" required />
+                <Input placeholder="Station name" value={editingStation.name} onChange={(e) => setEditingStation({ ...editingStation, name: e.target.value })} className="h-8 text-xs" required />
+                <Input placeholder="District, State" value={editingStation.district} onChange={(e) => setEditingStation({ ...editingStation, district: e.target.value })} className="h-8 text-xs" required />
+                <Input placeholder="Caretaker name" value={editingStation.caretaker_name} onChange={(e) => setEditingStation({ ...editingStation, caretaker_name: e.target.value })} className="h-8 text-xs" required />
+                <Input placeholder="Phone (+91 ...)" value={editingStation.caretaker_contact} onChange={(e) => setEditingStation({ ...editingStation, caretaker_contact: e.target.value })} className="h-8 text-xs" required />
+                <Select value={editingStation.language} onValueChange={(v) => setEditingStation({ ...editingStation, language: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {Object.entries(LANGUAGES).map(([k, m]) => (
+                      <SelectItem key={k} value={k} className="text-xs">{m.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Input type="number" step="0.001" placeholder="Latitude" value={editingStation.latitude} onChange={(e) => setEditingStation({ ...editingStation, latitude: e.target.value })} className="h-8 text-xs" required />
+                <Input type="number" step="0.001" placeholder="Longitude" value={editingStation.longitude} onChange={(e) => setEditingStation({ ...editingStation, longitude: e.target.value })} className="h-8 text-xs" required />
+                <Select value={editingStation.status} onValueChange={(v) => setEditingStation({ ...editingStation, status: v })}>
+                  <SelectTrigger className="h-8 text-xs"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {["normal", "watch", "alert", "maintenance"].map((s) => (
+                      <SelectItem key={s} value={s} className="text-xs">{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" type="submit" className="rounded-full" disabled={savingStation}>
+                  {savingStation && <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />}
+                  Save station
+                </Button>
+                <Button size="sm" type="button" variant="ghost" className="rounded-full" onClick={() => setEditingStation(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          )}
+
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-border text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                  <th className="py-2 pr-3">Station</th>
+                  <th className="py-2 pr-3">Caretaker</th>
+                  <th className="py-2 pr-3">Language</th>
+                  <th className="py-2 pr-3">Status</th>
+                  {isAdmin && <th className="py-2 text-right">Action</th>}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border">
+                {stations.map((st) => (
+                  <tr key={st.id}>
+                    <td className="py-2.5 pr-3">
+                      <p className="font-medium text-foreground">{st.code} · {st.name}</p>
+                      <p className="text-[10px] text-muted-foreground">{st.district}</p>
+                    </td>
+                    <td className="py-2.5 pr-3">
+                      <p className="text-foreground">{st.caretaker_name}</p>
+                      <p className="num text-[10px] text-muted-foreground">{st.caretaker_contact}</p>
+                    </td>
+                    <td className="py-2.5 pr-3 text-muted-foreground">{LANGUAGES[st.language]?.label || st.language}</td>
+                    <td className="py-2.5 pr-3"><StatusPill status={st.status} /></td>
+                    {isAdmin && (
+                      <td className="py-2.5 text-right">
+                        <Button size="sm" variant="ghost" className="h-7 rounded-full px-2.5 text-[11px]" onClick={() => setEditingStation({ ...st })}>
+                          Edit
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <section className="panel p-5">
+        <div className="flex items-center justify-between border-b border-border pb-3">
+          <div>
+            <p className="eyebrow">Immutable quality-control ledger</p>
+            <h2 className="mt-1 font-heading text-base font-medium text-foreground">Audit log ({auditLogs.length})</h2>
+          </div>
+          <ShieldCheck className="h-4 w-4 text-emerald-400" />
+        </div>
+        <ul className="mt-3 divide-y divide-border">
+          {auditLogs.map((log) => (
+            <li key={log.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                    {log.action}
+                  </span>
+                  <span className="text-xs font-medium text-foreground">{log.target}</span>
+                  <span className="text-[11px] text-muted-foreground">by {log.actor}</span>
+                </div>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">{log.detail}</p>
+              </div>
+              <span className="num shrink-0 text-[10px] text-muted-foreground">
+                {dayOf(log.timestamp)} {clockOf(log.timestamp)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
