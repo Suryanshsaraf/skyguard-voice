@@ -1,13 +1,14 @@
 import { Link } from "@tanstack/react-router";
 import { AlertTriangle, CheckCircle2, Ticket as TicketIcon, TriangleAlert } from "lucide-react";
 import ConfidenceBar from "@/components/ConfidenceBar";
+import RadialGauge from "@/components/fx/RadialGauge";
 import { Button } from "@/components/ui/button";
 
 const ICON = { weather: TriangleAlert, fault: TicketIcon, review: CheckCircle2 };
 const TONE = {
-  weather: "border-rose-500/30 bg-rose-500/5",
-  fault: "border-violet-500/30 bg-violet-500/5",
-  review: "border-amber-500/30 bg-amber-500/5",
+  weather: "border-alert/30 bg-alert/5",
+  fault: "border-maintenance/30 bg-maintenance/5",
+  review: "border-watch/30 bg-watch/5",
 };
 
 export default function CallResultCard({ result, onReset }) {
@@ -15,19 +16,20 @@ export default function CallResultCard({ result, onReset }) {
   const facts = result.extractedFacts;
 
   return (
-    <div className={`animate-soft-in rounded-xl border p-4 ${TONE[result.outcome] || "border-border"}`}>
+    <div className={`animate-rise-in rounded-xl border p-4 ${TONE[result.outcome] || "border-border"}`}>
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-background/60">
-          <Icon className="h-4 w-4 text-foreground" />
+        <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border bg-background/60">
+          <Icon className="h-5 w-5 text-foreground" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="font-heading text-sm font-medium text-foreground">{result.title}</p>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{result.body}</p>
+          <p className="font-heading text-[17px] font-semibold tracking-tight text-foreground">{result.title}</p>
+          <p className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">{result.body}</p>
         </div>
+        <RadialGauge value={result.confidence} size={74} stroke={6} label="Confidence" className="hidden shrink-0 sm:flex" />
       </div>
 
       {result.needsConfirmation && (
-        <div className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+        <div className="mt-3 flex items-start gap-2 rounded-lg border border-watch/30 bg-watch/10 px-3 py-2 text-[11px] text-watch">
           <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span>
             Low-confidence or ambiguous reply — caretaker confirmation requested and routed for officer review. You can edit the transcript inside {result.reference}.

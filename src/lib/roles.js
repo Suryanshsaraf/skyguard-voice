@@ -22,7 +22,7 @@ export function roleOf(user) {
 }
 
 export const NAV = [
-  { to: "/", label: "Overview", icon: LayoutDashboard, roles: ROLES },
+  { to: "/overview", label: "Overview", icon: LayoutDashboard, roles: ROLES },
   { to: "/stations", label: "Stations", icon: Radio, roles: ROLES },
   { to: "/incidents", label: "Incidents", icon: TriangleAlert, roles: ROLES },
   { to: "/tickets", label: "Maintenance", icon: Wrench, roles: ["admin", "officer", "technician"] },

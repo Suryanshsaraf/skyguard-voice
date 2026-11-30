@@ -73,7 +73,7 @@ export default function CallLogList({ calls = [] }) {
             )}
             {call.turns?.length > 0 && (
               <details className="mt-2">
-                <summary className="cursor-pointer text-[10px] uppercase tracking-[0.14em] text-muted-foreground hover:text-foreground">
+                <summary className="cursor-pointer text-[11px] font-medium text-muted-foreground hover:text-foreground">
                   Call log · {call.turns.length} events
                 </summary>
                 <ul className="mt-1.5 space-y-1 border-l border-border pl-3">

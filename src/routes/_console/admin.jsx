@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plus, Save, ShieldCheck, Sliders } from "lucide-react";
+import { motion } from "framer-motion";
+import { Database, Loader2, Plus, Save, ShieldCheck, Sliders } from "lucide-react";
+import BorderBeam from "@/components/fx/BorderBeam";
+import { Stagger, StaggerItem } from "@/components/fx/Stagger";
 import { toast } from "sonner";
 import PageHeader from "@/components/PageHeader";
 import StatusPill from "@/components/StatusPill";
@@ -19,6 +22,51 @@ export const Route = createFileRoute("/_console/admin")({
   component: AdminPage,
   head: () => ({ meta: [{ title: "Admin & QC — SkyGuard Voice" }] }),
 });
+
+function ThresholdScale({ flag, medium, high }) {
+  // A |z| ruler from 1.5 to 5 showing where readings get flagged and how severity is banded.
+  const min = 1.5;
+  const max = 5;
+  const pos = (value) => `${Math.max(0, Math.min(100, ((Number(value) - min) / (max - min)) * 100))}%`;
+  const marks = [flag, medium, high];
+  return (
+    <div className="mt-5 rounded-xl border border-border/70 bg-background/40 p-4">
+      <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+        <span className="font-medium text-foreground">Live severity bands</span>
+        <span className="num">|z| {min} → {max}</span>
+      </div>
+      <div className="relative mt-4">
+        <div className="relative h-3 overflow-hidden rounded-full bg-secondary">
+          <motion.div className="absolute inset-y-0 left-0 bg-normal/40" initial={false} animate={{ width: pos(flag) }} />
+          <motion.div className="absolute inset-y-0 bg-info/70" initial={false} animate={{ left: pos(flag), width: `calc(${pos(medium)} - ${pos(flag)})` }} />
+          <motion.div className="absolute inset-y-0 bg-watch/80" initial={false} animate={{ left: pos(medium), width: `calc(${pos(high)} - ${pos(medium)})` }} />
+          <motion.div className="absolute inset-y-0 right-0 bg-alert/80" initial={false} animate={{ left: pos(high) }} />
+        </div>
+        {marks.map((value, index) => (
+          <motion.span
+            key={index}
+            className="absolute -top-1 h-5 w-px bg-foreground/60"
+            initial={false}
+            animate={{ left: pos(value) }}
+          />
+        ))}
+      </div>
+      <div className="relative mt-1.5 h-4 text-[10.5px] font-medium text-foreground">
+        {marks.map((value, index) => (
+          <motion.span key={index} className="num absolute -translate-x-1/2" initial={false} animate={{ left: pos(value) }}>
+            {Number(value).toFixed(1)}
+          </motion.span>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-3 text-[10.5px] text-muted-foreground">
+        <span className="flex items-center gap-1"><span className="h-1.5 w-3 rounded-full bg-normal/40" />Not flagged</span>
+        <span className="flex items-center gap-1"><span className="h-1.5 w-3 rounded-full bg-info/70" />Low</span>
+        <span className="flex items-center gap-1"><span className="h-1.5 w-3 rounded-full bg-watch/80" />Medium</span>
+        <span className="flex items-center gap-1"><span className="h-1.5 w-3 rounded-full bg-alert/80" />High</span>
+      </div>
+    </div>
+  );
+}
 
 function AdminPage() {
   const { role } = useView();
@@ -129,14 +177,16 @@ function AdminPage() {
         )}
       </PageHeader>
 
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="panel p-5 lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-border pb-3">
+      <Stagger className="grid gap-6 lg:grid-cols-12" stagger={0.1}>
+        <StaggerItem as="section" className="panel p-5 lg:col-span-5">
+          <div className="flex items-center gap-3 border-b border-border/70 pb-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/30">
+              <Sliders className="h-4.5 w-4.5" />
+            </span>
             <div>
               <p className="eyebrow">Detection & QC policy</p>
-              <h2 className="mt-1 font-heading text-base font-medium text-foreground">Thresholds & guardrails</h2>
+              <h2 className="font-heading text-[16px] font-semibold text-foreground">Thresholds & guardrails</h2>
             </div>
-            <Sliders className="h-4 w-4 text-muted-foreground" />
           </div>
 
           <form onSubmit={handleSaveCfg} className="mt-4 space-y-3">
@@ -212,6 +262,8 @@ function AdminPage() {
               </div>
             </div>
 
+            <ThresholdScale flag={cfg.zThreshold} medium={cfg.mediumThreshold} high={cfg.highThreshold} />
+
             {isAdmin ? (
               <Button size="sm" type="submit" className="rounded-full" disabled={savingCfg}>
                 {savingCfg ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <Save className="mr-1.5 h-3.5 w-3.5" />}
@@ -222,18 +274,22 @@ function AdminPage() {
             )}
           </form>
 
-        </section>
+        </StaggerItem>
 
-        <section className="panel p-5 lg:col-span-7">
-          <div className="flex items-center justify-between border-b border-border pb-3">
+        <StaggerItem as="section" className="panel p-5 lg:col-span-7">
+          <div className="flex items-center gap-3 border-b border-border/70 pb-4">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/30">
+              <Database className="h-4.5 w-4.5" />
+            </span>
             <div>
               <p className="eyebrow">Station & caretaker registry</p>
-              <h2 className="mt-1 font-heading text-base font-medium text-foreground">Manage stations ({stations.length})</h2>
+              <h2 className="font-heading text-[16px] font-semibold text-foreground">Manage stations ({stations.length})</h2>
             </div>
           </div>
 
           {editingStation && (
-            <form onSubmit={handleSaveStation} className="mt-4 space-y-3 rounded-xl border border-primary/30 bg-primary/5 p-4">
+            <form onSubmit={handleSaveStation} className="relative mt-4 animate-rise-in space-y-3 rounded-xl border border-primary/30 bg-gradient-to-b from-primary/10 to-transparent p-4">
+              <BorderBeam duration={5} />
               <p className="eyebrow">{editingStation.id ? `Edit ${editingStation.code}` : "New AWS station"}</p>
               <div className="grid gap-2.5 sm:grid-cols-3">
                 <Input placeholder="Code (e.g. JAI-09)" value={editingStation.code} onChange={(e) => setEditingStation({ ...editingStation, code: e.target.value })} className="h-8 text-xs" required />
@@ -285,7 +341,7 @@ function AdminPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {stations.map((st) => (
-                  <tr key={st.id}>
+                  <tr key={st.id} className="row-hover">
                     <td className="py-2.5 pr-3">
                       <p className="font-medium text-foreground">{st.code} · {st.name}</p>
                       <p className="text-[10px] text-muted-foreground">{st.district}</p>
@@ -308,23 +364,38 @@ function AdminPage() {
               </tbody>
             </table>
           </div>
-        </section>
-      </div>
+        </StaggerItem>
+      </Stagger>
 
       <section className="panel p-5">
-        <div className="flex items-center justify-between border-b border-border pb-3">
+        <div className="flex items-center gap-3 border-b border-border/70 pb-4">
+          <span className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-normal/10 text-normal ring-1 ring-normal/30">
+            <ShieldCheck className="h-4.5 w-4.5" />
+          </span>
           <div>
-            <p className="eyebrow">Immutable quality-control ledger</p>
-            <h2 className="mt-1 font-heading text-base font-medium text-foreground">Audit log ({auditLogs.length})</h2>
+            <p className="eyebrow">Immutable quality-control ledger · append-only</p>
+            <h2 className="font-heading text-[16px] font-semibold text-foreground">Audit log ({auditLogs.length})</h2>
           </div>
-          <ShieldCheck className="h-4 w-4 text-emerald-400" />
         </div>
-        <ul className="mt-3 divide-y divide-border">
-          {auditLogs.map((log) => (
-            <li key={log.id} className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <ul className="relative mt-3 border-l border-border/70 pl-5">
+          {auditLogs.map((log, index) => (
+            <motion.li
+              key={log.id}
+              initial={{ opacity: 0, x: -8 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: Math.min(index, 12) * 0.035, duration: 0.4 }}
+              className="relative flex flex-col gap-1 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <span
+                className={
+                  index === 0
+                    ? "absolute -left-[25px] top-4 h-2 w-2 rounded-full bg-primary ring-4 ring-primary/15"
+                    : "absolute -left-[23.5px] top-[18px] h-1.5 w-1.5 rounded-full bg-border-strong"
+                }
+              />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="rounded border border-border bg-secondary/60 px-1.5 py-0.5 font-mono text-[10px] text-foreground">
+                  <span className="rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 font-mono text-[10px] text-primary">
                     {log.action}
                   </span>
                   <span className="text-xs font-medium text-foreground">{log.target}</span>
@@ -335,7 +406,7 @@ function AdminPage() {
               <span className="num shrink-0 text-[10px] text-muted-foreground">
                 {dayOf(log.timestamp)} {clockOf(log.timestamp)}
               </span>
-            </li>
+            </motion.li>
           ))}
         </ul>
       </section>

@@ -7,6 +7,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import CallResultCard from "@/components/CallResultCard";
 import StatusPill from "@/components/StatusPill";
+import SectionHeader from "@/components/SectionHeader";
+import BorderBeam from "@/components/fx/BorderBeam";
+import Waveform from "@/components/fx/Waveform";
 import { escalateCall, startVoiceCheck, submitVoiceReply } from "@/lib/server-fns";
 import { LANGUAGES, PARAMS, SCENARIOS } from "@/lib/skyguard";
 
@@ -173,13 +176,10 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
 
   return (
     <section className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <div>
-          <p className="eyebrow">Human in the loop</p>
-          <h2 className="mt-1 font-heading text-base font-medium text-foreground">Voice check console</h2>
-        </div>
-        <StatusPill status="pending" label="Simulation mode" />
-      </div>
+      {call && !result && <BorderBeam duration={4} />}
+      <SectionHeader label="Human in the loop" title="Voice check console" icon={PhoneCall}>
+        <StatusPill status={call ? "initiated" : "pending"} label={call ? (result ? "Call complete" : "Live call") : "Simulation mode"} />
+      </SectionHeader>
 
       <div className="space-y-4 p-5">
         <div className="grid gap-3 sm:grid-cols-3">
@@ -241,9 +241,16 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
 
         {!call && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button size="sm" className="rounded-full" onClick={placeCall} disabled={!stationId || busy === "start"}>
-              {busy === "start" ? <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" /> : <PhoneCall className="mr-1.5 h-3.5 w-3.5" />}
-              Place call
+            <Button className="h-10 rounded-full px-5" onClick={placeCall} disabled={!stationId || busy === "start"}>
+              {busy === "start" ? (
+                <span className="relative flex h-4 w-4 items-center justify-center">
+                  <span className="absolute inset-0 rounded-full bg-primary-foreground/40 motion-safe:animate-ping" />
+                  <PhoneCall className="relative h-3.5 w-3.5" />
+                </span>
+              ) : (
+                <PhoneCall className="h-4 w-4" />
+              )}
+              {busy === "start" ? "Ringing…" : "Place call"}
             </Button>
             {station && (
               <p className="text-[11px] text-muted-foreground">
@@ -254,15 +261,15 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
         )}
 
         {call && (
-          <div className="animate-soft-in space-y-4 rounded-xl border border-border bg-background/50 p-4">
+          <div className="animate-rise-in space-y-4 rounded-xl border border-primary/20 bg-gradient-to-b from-primary/[0.07] to-background/40 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-emerald-500/30 bg-emerald-500/10">
-                  <PhoneCall className="h-4 w-4 text-emerald-300" />
-                  <span className="absolute inset-0 animate-ping rounded-full border border-emerald-500/25" />
+                <span className="relative flex h-10 w-10 items-center justify-center rounded-full border border-normal/40 bg-normal/10">
+                  <PhoneCall className="h-4 w-4 text-normal" />
+                  <span className="absolute inset-0 rounded-full border border-normal/30 motion-safe:animate-ring-pulse" />
                 </span>
                 <div>
-                  <p className="text-sm font-medium text-foreground">{call.station.caretaker_name || "Caretaker"}</p>
+                  <p className="text-[15px] font-semibold text-foreground">{call.station.caretaker_name || "Caretaker"}</p>
                   <p className="num text-[11px] text-muted-foreground">
                     {call.station.caretaker_contact || "—"} · {LANGUAGES[call.script.language].label} · connected
                   </p>
@@ -280,7 +287,14 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
               </div>
             </div>
 
-            <p className="rounded-lg border border-border bg-card/60 p-3 text-[12px] leading-relaxed text-foreground">
+            <div className="flex items-center gap-3 rounded-lg border border-border/70 bg-background/50 px-3 py-2">
+              <Waveform active={!result || listening} bars={34} className="h-7 flex-1 justify-between" tone={listening ? "bg-normal" : "bg-primary/70"} />
+              <span className="shrink-0 text-[11px] font-medium text-muted-foreground">
+                {listening ? "Listening…" : result ? "Call ended" : "On the line"}
+              </span>
+            </div>
+
+            <p className="rounded-lg border border-border bg-card/60 p-3.5 text-[13px] leading-relaxed text-foreground">
               {call.script.text}
             </p>
             {repeatNotice && (
@@ -296,9 +310,12 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
                   type="button"
                   disabled={Boolean(result) || busy === "reply"}
                   onClick={() => send(option.digit, "dtmf")}
-                  className="rounded-full border border-border bg-background/60 px-2.5 py-1 text-[11px] text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground disabled:opacity-50"
+                  className="group flex items-center gap-2 rounded-full border border-border bg-background/60 py-1 pl-1 pr-3 text-[11.5px] text-muted-foreground transition-all hover:border-primary/50 hover:bg-primary/10 hover:text-foreground active:scale-95 disabled:opacity-50"
                 >
-                  <span className="num text-foreground">{option.digit}</span> · {option.label}
+                  <span className="num flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-[12px] font-semibold text-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                    {option.digit}
+                  </span>
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -319,9 +336,9 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
                       type="button"
                       disabled={busy === "reply"}
                       onClick={() => send(scenario.text)}
-                      className="rounded-lg border border-border bg-background/60 p-2.5 text-left transition-colors hover:border-primary/40 disabled:opacity-50"
+                      className="rounded-lg border border-border bg-background/60 p-3 text-left transition-all hover:-translate-y-0.5 hover:border-primary/50 hover:bg-primary/[0.06] disabled:opacity-50"
                     >
-                      <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+                      <span className="block text-[10px] font-medium text-muted-foreground">
                         {scenario.label}
                       </span>
                       <span className="mt-0.5 block text-[11px] leading-snug text-foreground">{scenario.text}</span>
@@ -361,7 +378,9 @@ export default function VoiceConsole({ stations = [], anomalies = [], initialSta
           </div>
         )}
 
-        {error && <p className="text-[11px] text-rose-300">{error}</p>}
+        {error && (
+          <p className="rounded-lg border border-alert/30 bg-alert/10 px-3 py-2 text-[11px] text-alert">{error}</p>
+        )}
       </div>
     </section>
   );
