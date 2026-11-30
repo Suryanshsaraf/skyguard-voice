@@ -7,7 +7,8 @@ SkyGuard Voice is a **TanStack Start** app (React 19, plain JavaScript, no TypeS
 ## Key files
 
 - `src/routes/__root.jsx`: the HTML document and providers. There is no `index.html`.
-- `src/routes/_console.jsx`: the console layout (sidebar, header, role switcher). Every page lives under `src/routes/_console/` (`stations.$stationId.jsx` → `/stations/$stationId`).
+- `src/routes/index.jsx`: the scroll-driven landing page at `/` (components in `src/components/landing/`). `src/routes/landing.jsx` redirects old `/landing` links to `/`.
+- `src/routes/_console.jsx`: the console layout (sidebar, header, role switcher). Every console page lives under `src/routes/_console/` (`overview.jsx` → `/overview`, `stations.$stationId.jsx` → `/stations/$stationId`).
 - `src/routes/api/health.js`: `GET /api/health`, Render's health check and the keep-alive ping target.
 - `src/lib/services.js`: **all business logic**, as plain async functions `(db, data, actor)`. Unit-tested directly.
 - `src/lib/server-fns.js`: write/action server functions. Each validates input with zod and calls a service.

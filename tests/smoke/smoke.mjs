@@ -56,7 +56,7 @@ function check(label, ok, detail = "") {
 }
 
 async function run() {
-  for (const path of ["/", "/stations", "/incidents", "/tickets", "/calls", "/admin"]) {
+  for (const path of ["/", "/overview", "/landing", "/stations", "/incidents", "/tickets", "/calls", "/admin"]) {
     const res = await fetch(`${BASE_URL}${path}`);
     check(`GET ${path}`, res.status === 200, `status ${res.status}`);
   }

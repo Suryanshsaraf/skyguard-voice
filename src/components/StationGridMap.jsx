@@ -1,19 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import StatusPill from "@/components/StatusPill";
+import SectionHeader from "@/components/SectionHeader";
 import { cn } from "@/lib/utils";
 
 const DOT = {
-  normal: "bg-emerald-400 shadow-[0_0_0_3px_hsl(160_84%_39%/0.18)]",
-  watch: "bg-amber-400 shadow-[0_0_0_3px_hsl(38_94%_56%/0.2)]",
-  alert: "bg-rose-500 shadow-[0_0_0_3px_hsl(356_78%_58%/0.22)]",
-  maintenance: "bg-violet-400 shadow-[0_0_0_3px_hsl(258_72%_70%/0.2)]",
+  normal: "bg-normal",
+  watch: "bg-watch",
+  alert: "bg-alert",
+  maintenance: "bg-maintenance",
+};
+
+const GLOW = {
+  normal: "shadow-[0_0_0_3px_hsl(var(--normal)/0.18)]",
+  watch: "shadow-[0_0_0_3px_hsl(var(--watch)/0.2)]",
+  alert: "shadow-[0_0_0_3px_hsl(var(--alert)/0.22)]",
+  maintenance: "shadow-[0_0_0_3px_hsl(var(--maintenance)/0.2)]",
 };
 
 const LEGEND = [
-  { key: "normal", label: "Nominal" },
-  { key: "watch", label: "Watch" },
-  { key: "alert", label: "Anomaly" },
-  { key: "maintenance", label: "Maintenance" },
+  { key: "normal", label: "Nominal", shape: "circle", text: "text-normal" },
+  { key: "watch", label: "Watch", shape: "diamond", text: "text-watch" },
+  { key: "alert", label: "Anomaly", shape: "triangle", text: "text-alert" },
+  { key: "maintenance", label: "Maintenance", shape: "square", text: "text-maintenance" },
 ];
 
 const INDIA_PATH =
@@ -24,65 +32,86 @@ const project = (lat, lng) => ({
   y: ((37.5 - lat) / (37.5 - 7.5)) * 100,
 });
 
+function LegendGlyph({ shape, className }) {
+  return (
+    <svg viewBox="0 0 8 8" className={cn("h-2 w-2", className)} aria-hidden="true">
+      {shape === "circle" && <circle cx="4" cy="4" r="3" fill="currentColor" />}
+      {shape === "diamond" && <path d="M4 0.8 L7.2 4 L4 7.2 L0.8 4 Z" fill="currentColor" />}
+      {shape === "triangle" && <path d="M4 0.8 L7.3 7 L0.7 7 Z" fill="currentColor" />}
+      {shape === "square" && <rect x="1.1" y="1.1" width="5.8" height="5.8" rx="1" fill="currentColor" />}
+    </svg>
+  );
+}
+
 export default function StationGridMap({ stations = [], selectedId, onSelect }) {
   const selected = stations.find((station) => station.id === selectedId) || null;
 
   return (
     <section className="panel overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <div>
-          <p className="eyebrow">Schematic grid</p>
-          <h2 className="mt-1 font-heading text-base font-medium text-foreground">Station network</h2>
-        </div>
+      <SectionHeader label="Schematic grid" title="Station network">
         <div className="flex flex-wrap items-center gap-3">
           {LEGEND.map((entry) => (
-            <span key={entry.key} className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-              <span className={cn("h-1.5 w-1.5 rounded-full", DOT[entry.key].split(" ")[0])} />
+            <span key={entry.key} className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
+              <LegendGlyph shape={entry.shape} className={entry.text} />
               {entry.label}
             </span>
           ))}
         </div>
-      </div>
+      </SectionHeader>
 
       <div
         className="relative aspect-[5/6] w-full sm:aspect-[6/5]"
         style={{
           backgroundImage:
-            "linear-gradient(to right, hsl(var(--border) / 0.55) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border) / 0.55) 1px, transparent 1px)",
+            "linear-gradient(to right, hsl(var(--border) / 0.4) 1px, transparent 1px), linear-gradient(to bottom, hsl(var(--border) / 0.4) 1px, transparent 1px)",
           backgroundSize: "10% 10%",
         }}
       >
         <svg viewBox="0 0 100 120" preserveAspectRatio="none" className="absolute inset-0 h-full w-full">
           <path
             d={INDIA_PATH}
-            fill="hsl(var(--foreground) / 0.035)"
-            stroke="hsl(var(--border))"
+            fill="hsl(var(--foreground) / 0.04)"
+            stroke="hsl(var(--border-strong))"
             strokeWidth="0.4"
             strokeLinejoin="round"
           />
         </svg>
 
+        {/* Radar range rings + sweep centred on the subcontinent */}
+        <div className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[88%] -translate-x-1/2 -translate-y-1/2">
+          {[0, 18, 34].map((inset) => (
+            <div key={inset} className="absolute rounded-full border border-primary/15" style={{ inset: `${inset}%` }} />
+          ))}
+          <div className="radar-sweep absolute inset-0 opacity-70" />
+        </div>
+
         {stations.map((station) => {
           const { x, y } = project(station.latitude, station.longitude);
           const active = station.id === selectedId;
+          const needsAttention = station.status === "alert" || station.status === "watch";
           return (
             <button
               key={station.id}
               type="button"
               onClick={() => onSelect?.(station.id)}
               style={{ left: `${x}%`, top: `${y}%` }}
-              className="absolute -translate-x-1/2 -translate-y-1/2 p-2 focus:outline-none"
-              aria-label={`${station.code} ${station.district}`}
+              className="absolute -translate-x-1/2 -translate-y-1/2 rounded-full p-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              aria-label={`${station.code} ${station.district} — ${station.status}`}
+              title={`${station.code} · ${station.name}`}
             >
               <span className="relative flex items-center justify-center">
-                {(station.status === "alert" || station.status === "watch") && (
-                  <span className={cn("absolute h-3 w-3 animate-ping rounded-full", DOT[station.status]?.split(" ")[0], "opacity-40")} />
+                {needsAttention && (
+                  <>
+                    <span className={cn("absolute h-3 w-3 rounded-full opacity-40 motion-safe:animate-ping", DOT[station.status])} />
+                    <span className={cn("absolute h-7 w-7 rounded-full opacity-15 blur-sm", DOT[station.status])} />
+                  </>
                 )}
                 <span
                   className={cn(
                     "relative block rounded-full transition-transform duration-300",
                     DOT[station.status] || DOT.normal,
-                    active ? "h-3 w-3 scale-110 ring-2 ring-foreground/40" : "h-2 w-2",
+                    GLOW[station.status] || GLOW.normal,
+                    active ? "h-3 w-3 scale-110 ring-2 ring-foreground/50" : "h-2 w-2",
                   )}
                 />
               </span>
@@ -90,15 +119,17 @@ export default function StationGridMap({ stations = [], selectedId, onSelect }) 
           );
         })}
 
-        <span className="absolute left-4 top-3 text-[9px] uppercase tracking-[0.24em] text-muted-foreground/70">North</span>
-        <span className="absolute bottom-3 right-4 text-[9px] uppercase tracking-[0.24em] text-muted-foreground/70">Schematic · not to scale</span>
+        <span className="absolute left-4 top-3 text-[9px] font-medium tracking-wide text-muted-foreground/70">North</span>
+        <span className="absolute bottom-3 right-4 text-[9px] font-medium tracking-wide text-muted-foreground/70">
+          Schematic · not to scale
+        </span>
 
         {selected && (
-          <div className="absolute bottom-4 left-4 right-4 animate-soft-in rounded-xl border border-border bg-background/90 p-3 backdrop-blur">
+          <div className="absolute inset-x-4 bottom-4 animate-rise-in rounded-lg border border-border bg-popover/95 p-3 backdrop-blur">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="num text-[11px] text-muted-foreground">{selected.code}</p>
-                <p className="truncate font-heading text-sm font-medium text-foreground">{selected.name}</p>
+                <p className="truncate font-heading text-sm font-semibold text-foreground">{selected.name}</p>
                 <p className="truncate text-[11px] text-muted-foreground">
                   {selected.district}, {selected.state} · {selected.language}
                 </p>
@@ -110,7 +141,7 @@ export default function StationGridMap({ stations = [], selectedId, onSelect }) 
                   params={{ stationId: selected.id }}
                   className="text-[11px] font-medium text-primary hover:underline"
                 >
-                  Open station →
+                  Open station
                 </Link>
               </div>
             </div>

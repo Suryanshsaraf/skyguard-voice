@@ -40,6 +40,8 @@ npm install
 npm run dev      # http://localhost:5173
 ```
 
+The product landing page opens at `/`; the console starts at `/overview` (the landing page's "Open console" button). `/landing` redirects to `/`.
+
 With no `.env`, the app uses the in-memory demo database (reset on every restart). To use Supabase locally, copy `.env.example` to `.env` and fill in the two keys.
 
 ## Set up Supabase (once)

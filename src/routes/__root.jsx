@@ -15,14 +15,14 @@ export const Route = createRootRoute({
         content:
           "Voice-first triage for India's remote automatic weather stations: flag sensor anomalies, call the local caretaker, and route real weather events versus equipment faults.",
       },
-      { name: "theme-color", content: "#080b11" },
+      { name: "theme-color", content: "#0c1117" },
     ],
     links: [
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+Devanagari:wght@400;500;600&family=Noto+Sans+Tamil:wght@400;500;600&display=swap",
       },
       { rel: "stylesheet", href: appCss },
     ],
